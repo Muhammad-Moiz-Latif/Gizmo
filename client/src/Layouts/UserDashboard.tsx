@@ -10,8 +10,6 @@ import { setWishListAsync } from '../state/features/wishSlice';
 import { useDispatch, useSelector } from "react-redux";
 import { Footer } from "../components/Footer";
 import defaultImg from '../assets/user.png';
-import { syncLocalStorage } from "../state/features/localwishSlice";
-import { syncLocalCart } from "../state/features/localcartSlice";
 import { AvatarSkeleton } from "../components/AvatarSkeleton";
 import { getAvatarUrl } from "../utils/avatar";
 import { api, withRetry } from "../utils/api";
@@ -100,13 +98,6 @@ export const UserDashboard = () => {
 
     return () => { cancelled = true; };
   }, [UserId, dispatch]);
-
-  useEffect(() => {
-    if (UserId == undefined) {
-      syncLocalStorage();
-      syncLocalCart();
-    }
-  }, [UserId])
 
   useEffect(() => {
     window.scroll(0, 0);

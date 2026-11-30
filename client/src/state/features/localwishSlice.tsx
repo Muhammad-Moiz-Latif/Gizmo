@@ -1,5 +1,8 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+// The guest wishlist is persisted to localStorage by the store subscriber (state/store.tsx).
+// Reducers stay pure.
+
 interface WishListState {
     list : string[];
 };
@@ -23,16 +26,11 @@ const wishSlice = createSlice({
             const productId = action.payload;
             state.list = state.list.filter((item:string)=>item != productId);
         },
-        syncLocalStorage(state){
-            const wishlist = JSON.parse(localStorage.getItem('WishList') || "[]");
-            state.list = wishlist
-        },
-        updateLocalStorage(state){
-            const wishlist = state.list;
-            localStorage.setItem('WishList',JSON.stringify(wishlist));
-        }
+
+        // Kept so existing call sites keep working; saving now happens automatically.
+        updateLocalStorage(){}
     }
 });
 
-export const {addtoLocalStorage , removefromLocalStorage, syncLocalStorage, updateLocalStorage} = wishSlice.actions;
+export const {addtoLocalStorage , removefromLocalStorage, updateLocalStorage} = wishSlice.actions;
 export default wishSlice.reducer;
