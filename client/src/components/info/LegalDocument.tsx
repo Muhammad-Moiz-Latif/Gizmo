@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import type { MouseEvent, ReactNode } from "react"
 import { useNavigate } from "react-router-dom"
+import { ChevronDown } from "lucide-react"
 import { useBasePath } from "../../hooks/useBasePath"
 
 export interface LegalSection {
@@ -27,6 +28,7 @@ export function LegalDocument({ sections, overview }: { sections: LegalSection[]
   const base = useBasePath()
   const navigate = useNavigate()
   const [active, setActive] = useState<string>("overview")
+  const [tocOpen, setTocOpen] = useState(false)
 
   const html = useMemo(
     () =>
@@ -76,13 +78,34 @@ export function LegalDocument({ sections, overview }: { sections: LegalSection[]
   return (
     <div className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-20">
       <nav aria-label="Contents" className="lg:sticky lg:top-28 lg:self-start">
-        <ul className="max-h-[calc(100svh-9rem)] overflow-y-auto lg:pr-2">
+        {/* Below lg the list is a disclosure, so the text starts near the top of the screen. */}
+        <button
+          type="button"
+          aria-expanded={tocOpen}
+          aria-controls="legal-contents"
+          onClick={() => setTocOpen((open) => !open)}
+          className="flex h-12 w-full items-center justify-between rounded-full px-5 text-[15px] font-semibold ring-1 ring-inset ring-black/15 lg:hidden"
+        >
+          <span>
+            Contents <span className="font-normal text-black/60">· {contents.find((c) => c.id === active)?.title}</span>
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 transition-transform duration-200 ease-out-strong ${tocOpen ? "rotate-180" : ""}`}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+        </button>
+        <ul
+          id="legal-contents"
+          className={`max-h-[calc(100svh-9rem)] overflow-y-auto lg:block lg:pr-2 ${tocOpen ? "mt-3 block" : "hidden"}`}
+        >
           {contents.map((item) => {
             const isActive = active === item.id
             return (
               <li key={item.id} className="border-t border-black/15 last:border-b">
                 <a
                   href={`#${item.id}`}
+                  onClick={() => setTocOpen(false)}
                   aria-current={isActive ? "location" : undefined}
                   className={`my-1 block rounded-full px-3 py-1.5 text-[15px] leading-snug transition-colors duration-150 ease-out-strong ${
                     isActive ? "bg-signal font-semibold text-black" : "text-black/60 [@media(hover:hover)]:hover:bg-black/[0.05] [@media(hover:hover)]:hover:text-black"

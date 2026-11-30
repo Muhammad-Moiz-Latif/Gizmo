@@ -204,11 +204,12 @@ export const FAQ = () => {
             )}
           </div>
 
-          <ul className="mt-6">
+          {/* Wrapping pills on small screens, a ruled list from lg up. */}
+          <ul className="mt-5 flex flex-wrap gap-2 lg:mt-6 lg:block">
             {categories.map((category) => {
               const isActive = !searching && category.id === activeTab
               return (
-                <li key={category.id} className="border-t border-black/15 last:border-b">
+                <li key={category.id} className="lg:border-t lg:border-black/15 lg:last:border-b">
                   <button
                     type="button"
                     aria-pressed={isActive}
@@ -216,10 +217,10 @@ export const FAQ = () => {
                       setQuery("")
                       setActiveTab(category.id)
                     }}
-                    className={`my-1 flex w-full items-center gap-3 rounded-full px-3 py-2 text-left text-[15px] leading-snug transition-colors duration-150 ease-out-strong ${
+                    className={`flex items-center gap-3 rounded-full px-4 py-2 text-left text-[15px] leading-snug transition-colors duration-150 ease-out-strong lg:my-1 lg:w-full lg:px-3 ${
                       isActive
                         ? "bg-signal font-semibold text-black"
-                        : "text-black/60 [@media(hover:hover)]:hover:bg-black/[0.05] [@media(hover:hover)]:hover:text-black"
+                        : "text-black/70 ring-1 ring-inset ring-black/15 lg:text-black/60 lg:ring-0 [@media(hover:hover)]:hover:bg-black/[0.05] [@media(hover:hover)]:hover:text-black"
                     }`}
                   >
                     <span className="flex-1">{category.name}</span>

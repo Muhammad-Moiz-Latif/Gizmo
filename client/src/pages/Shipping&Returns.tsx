@@ -277,7 +277,7 @@ export const Shipping = () => {
                   key={method.title}
                   className={
                     method.featured
-                      ? "rounded-2xl bg-signal px-5 py-6 sm:px-6"
+                      ? "rounded-2xl bg-signal px-5 py-6 max-sm:my-3 sm:px-6"
                       : "border-t border-black/15 py-6 sm:pr-8"
                   }
                 >
