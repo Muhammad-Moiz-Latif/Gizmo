@@ -205,6 +205,7 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
 
             <nav
                 className={`
+          font-display
           fixed
           left-0
           top-0
@@ -551,7 +552,7 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                                     src={search}
                                     alt=""
                                     className="
-                    h-[16px]
+                    h-[18px]
                     w-[16px]
                     object-contain
                     brightness-0
@@ -764,7 +765,7 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                                     src={wishlist}
                                     alt=""
                                     className="
-                    h-[16px]
+                    h-[18px]
                     w-[16px]
                     object-contain
                     brightness-0
@@ -782,16 +783,16 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                       right-0
                       top-0
                       flex
-                      h-[16px]
-                      min-w-[16px]
+                      h-[18px]
+                      min-w-[18px]
                       items-center
                       justify-center
                       rounded-full
-                      bg-black
+                      bg-signal
                       px-1
-                      text-[8px]
+                      text-[10px]
                       font-bold
-                      text-white
+                      text-black
                     "
                                     >
                                         {wishlistCount}
@@ -851,16 +852,16 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                       right-0
                       top-0
                       flex
-                      h-[16px]
-                      min-w-[16px]
+                      h-[18px]
+                      min-w-[18px]
                       items-center
                       justify-center
                       rounded-full
-                      bg-black
+                      bg-signal
                       px-1
-                      text-[8px]
+                      text-[10px]
                       font-bold
-                      text-white
+                      text-black
                     "
                                     >
                                         {cartCount}

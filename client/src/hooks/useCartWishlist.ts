@@ -73,5 +73,14 @@ export function useCartWishlist() {
     [UserId, cart, dispatch, localCart]
   );
 
-  return { isWishlisted, toggleWishlist, addToCart };
+  /** Units of this device currently in the bag (0 when absent). */
+  const cartQuantity = useCallback(
+    (deviceId: string) =>
+      UserId === undefined
+        ? localCart.find((entry) => entry.deviceId === deviceId)?.quantity ?? 0
+        : cart.find((entry) => entry.DeviceId === deviceId)?.Quantity ?? 0,
+    [UserId, cart, localCart]
+  );
+
+  return { isWishlisted, toggleWishlist, addToCart, cartQuantity };
 }

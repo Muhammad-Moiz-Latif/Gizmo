@@ -17,7 +17,15 @@ export default {
 				afacad: [
 					'Afacad Flux',
 					...defaultTheme.fontFamily.sans
+				],
+				display: [
+					'"Schibsted Grotesk"',
+					...defaultTheme.fontFamily.sans
 				]
+			},
+			transitionTimingFunction: {
+				'out-strong': 'cubic-bezier(0.23, 1, 0.32, 1)',
+				'in-out-strong': 'cubic-bezier(0.77, 0, 0.175, 1)'
 			},
 			borderRadius: {
 				lg: 'var(--radius)',
@@ -48,6 +56,11 @@ export default {
 				},
 			},
 			colors: {
+				signal: {
+					DEFAULT: '#f04a12',
+					ink: '#b93a0a',
+					wash: '#fff0e9'
+				},
 				primary: {
 					light: '#FAFAF9',
 					dark: '#000000',
