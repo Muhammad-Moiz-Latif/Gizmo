@@ -153,8 +153,8 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
             transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
             className={`flex items-center justify-between rounded-full px-3 ring-1 backdrop-blur-xl transition-[height,background-color,box-shadow] duration-300 ease-out-strong sm:px-4 ${
               scrolled
-                ? "h-[56px] bg-[var(--paper)]/[0.97] shadow-[0_10px_35px_rgba(0,0,0,0.09)] ring-black/10"
-                : "h-[60px] bg-[var(--paper)]/80 shadow-[0_6px_28px_rgba(0,0,0,0.045)] ring-black/[0.07]"
+                ? "h-[56px] bg-[rgb(247_247_245/0.97)] shadow-[0_10px_35px_rgba(0,0,0,0.09)] ring-black/10"
+                : "h-[60px] bg-[rgb(247_247_245/0.82)] shadow-[0_6px_28px_rgba(0,0,0,0.045)] ring-black/[0.07]"
             }`}
           >
             {/* logo */}

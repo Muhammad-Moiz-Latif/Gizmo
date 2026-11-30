@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react"
 import { format } from "date-fns"
 import { useNavigate, useParams } from "react-router-dom"
-import { api, withRetry } from "@/utils/api";
+import { api, withRetry } from "@/utils/api"
 import { jsPDF } from "jspdf"
 import { useDispatch } from "react-redux"
 import { motion } from "framer-motion"
-import { Check, Home, Receipt } from "lucide-react"
+import { Check, Receipt } from "lucide-react"
 import { clearCartAsync } from "@/state/features/cartSlice"
+
+const money = (value: number) => Number(value).toLocaleString("en-US", { style: "currency", currency: "USD" })
 
 export const SuccessTransaction = () => {
   const { UserId } = useParams()
@@ -18,8 +20,9 @@ export const SuccessTransaction = () => {
   const [refNo, setrefNo] = useState("")
   const [name, setName] = useState("")
   const [IsLoading, setIsLoading] = useState(true)
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const [failed, setFailed] = useState(false)
+  const navigate = useNavigate()
+  const dispatch = useDispatch()
 
   useEffect(() => {
     async function getData() {
@@ -33,6 +36,7 @@ export const SuccessTransaction = () => {
         setName(response.data.User.username)
       } catch (error) {
         console.error("Error fetching transaction data:", error)
+        setFailed(true)
       } finally {
         setIsLoading(false)
       }
@@ -60,115 +64,105 @@ export const SuccessTransaction = () => {
   }
 
   function handleNavigation() {
-    //@ts-ignore
-    dispatch(clearCartAsync({ UserId }));
-    navigate(`/dashboard/${UserId}`);
+    //@ts-expect-error clearCartAsync typing
+    dispatch(clearCartAsync({ UserId }))
+    navigate(`/dashboard/${UserId}`)
   }
+
+  const frame = "flex min-h-screen items-center justify-center bg-[var(--paper)] px-4 py-12 font-display text-[var(--ink)]"
+  const card = "w-full max-w-[34rem] rounded-[2rem] bg-white p-7 ring-1 ring-black/[0.06] sm:p-10"
 
   if (IsLoading) {
     return (
-      <div className="relative flex min-h-screen w-full items-center justify-center bg-[#f7f7f5] p-4 font-roboto">
-        <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap text-[20vw] font-black leading-none tracking-[-0.08em] text-black/[0.02]">
-          GIZMO
-        </div>
-        <div className="relative z-10 w-full max-w-md rounded-[2rem] border border-black/[0.06] bg-white px-7 py-10">
-          <div className="flex animate-pulse flex-col items-center">
-            <div className="mb-5 h-16 w-16 rounded-full bg-black/[0.06]" />
-            <div className="mb-2 h-5 w-2/3 rounded-full bg-black/[0.06]" />
-            <div className="mb-6 h-9 w-1/3 rounded-full bg-black/[0.06]" />
-            <div className="grid w-full grid-cols-2 gap-3">
-              <div className="h-16 rounded-2xl bg-black/[0.04]" />
-              <div className="h-16 rounded-2xl bg-black/[0.04]" />
-              <div className="h-16 rounded-2xl bg-black/[0.04]" />
-              <div className="h-16 rounded-2xl bg-black/[0.04]" />
+      <main className={frame} aria-busy="true">
+        <div className={card}>
+          <div className="animate-pulse motion-reduce:animate-none">
+            <div className="h-14 w-14 rounded-full bg-black/[0.06]" />
+            <div className="mt-6 h-12 w-3/4 rounded-full bg-black/[0.06]" />
+            <div className="mt-8 h-16 w-1/2 rounded-full bg-black/[0.06]" />
+            <div className="mt-8 space-y-4">
+              <div className="h-5 rounded-full bg-black/[0.05]" />
+              <div className="h-5 rounded-full bg-black/[0.05]" />
+              <div className="h-5 rounded-full bg-black/[0.05]" />
             </div>
           </div>
         </div>
-      </div>
+      </main>
     )
   }
 
+  const rows = [
+    { label: "Reference ID", value: refNo },
+    { label: "Payment time", value: created },
+    { label: "Payment method", value: "Bank transfer" },
+    { label: "Sender name", value: name },
+  ]
+
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center bg-[#f7f7f5] p-4 py-12 font-roboto">
-      {/* Background */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.02] [background-image:linear-gradient(to_right,#000_1px,transparent_1px),linear-gradient(to_bottom,#000_1px,transparent_1px)] [background-size:60px_60px]" />
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap text-[20vw] font-black leading-none tracking-[-0.08em] text-black/[0.02]">
-          GIZMO
-        </div>
-      </div>
-
+    <main className={frame}>
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 w-full max-w-md rounded-[2rem] border border-black/[0.06] bg-white px-6 py-9 sm:px-8"
+        transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+        className={card}
       >
-        {/* Success icon */}
-        <div className="mb-5 flex justify-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-black">
-            <Check className="h-7 w-7 text-white" strokeWidth={2.5} />
-          </div>
-        </div>
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-signal ring-1 ring-black/15">
+          <Check className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+        </span>
 
-        {/* Eyebrow + title */}
-        <div className="mb-1 flex items-center justify-center gap-3">
-          <span className="h-px w-6 bg-black/20" />
-          <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/40">Order confirmed</span>
-          <span className="h-px w-6 bg-black/20" />
-        </div>
-        <h1 className="mb-6 text-center text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
-          Payment <span className="font-light italic text-black/35">successful.</span>
-        </h1>
+        {failed ? (
+          <>
+            <h1 className="mt-6 text-balance text-[clamp(2rem,5vw,3rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
+              Payment received, <span className="font-normal italic text-black/50">receipt on its way.</span>
+            </h1>
+            <p className="mt-4 text-base leading-7 text-black/70">
+              We couldn&rsquo;t load the receipt details just yet. Your payment went through; check your profile&rsquo;s
+              transactions in a moment.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="mt-6 text-balance text-[clamp(2.2rem,5.4vw,3.5rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
+              Payment <span className="font-normal italic text-black/50">successful.</span>
+            </h1>
 
-        <div className="mb-6 h-px w-full bg-black/[0.07]" />
+            <p className="mt-8 text-sm text-black/60">Total payment</p>
+            <p className="mt-1 text-[clamp(2.75rem,8vw,4.5rem)] font-semibold leading-none tracking-[-0.045em]">{money(price)}</p>
 
-        {/* Amount */}
-        <div className="mb-6 text-center">
-          <h2 className="text-[13px] font-medium uppercase tracking-[0.2em] text-black/40">Total payment</h2>
-          <p className="mt-2 text-4xl font-bold tracking-[-0.04em] sm:text-5xl">${price}</p>
-        </div>
+            <dl className="mt-8">
+              {rows.map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-baseline justify-between gap-6 border-t border-black/15 py-3.5 last:border-b"
+                >
+                  <dt className="text-[15px] text-black/60">{row.label}</dt>
+                  <dd className="min-w-0 truncate text-right text-[15px] font-medium">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
 
-        {/* Details */}
-        <div className="mb-6 grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl border border-black/[0.06] bg-[#fafaf9] p-3">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-black/35">Reference ID</h3>
-            <p className="mt-1 truncate text-[13px] font-medium">{refNo}</p>
-          </div>
-          <div className="rounded-2xl border border-black/[0.06] bg-[#fafaf9] p-3">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-black/35">Payment time</h3>
-            <p className="mt-1 truncate text-[13px] font-medium">{created}</p>
-          </div>
-          <div className="rounded-2xl border border-black/[0.06] bg-[#fafaf9] p-3">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-black/35">Payment method</h3>
-            <p className="mt-1 text-[13px] font-medium">Bank transfer</p>
-          </div>
-          <div className="rounded-2xl border border-black/[0.06] bg-[#fafaf9] p-3">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-black/35">Sender name</h3>
-            <p className="mt-1 truncate text-[13px] font-medium">{name}</p>
-          </div>
-        </div>
-
-        <div className="mb-6 h-px w-full bg-black/[0.07]" />
-
-        {/* Actions */}
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <button
+            type="button"
             onClick={handleNavigation}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-black/15 bg-white text-[13px] font-semibold text-black transition-all duration-300 hover:-translate-y-0.5 hover:border-black/30"
+            className="flex h-14 flex-1 items-center justify-center rounded-full bg-signal text-base font-semibold text-black transition-[transform,background-color,color] duration-150 ease-out-strong active:scale-[0.97] [@media(hover:hover)]:hover:bg-black [@media(hover:hover)]:hover:text-white"
           >
-            <Home className="h-4 w-4" />
             Continue shopping
           </button>
-          <button
-            onClick={downloadReceipt}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-black text-[13px] font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.18)]"
-          >
-            <Receipt className="h-4 w-4" />
-            Get receipt
-          </button>
+          {!failed && (
+            <button
+              type="button"
+              onClick={downloadReceipt}
+              className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full text-base font-semibold ring-1 ring-inset ring-black/20 transition-[transform,background-color] duration-150 ease-out-strong active:scale-[0.97] [@media(hover:hover)]:hover:bg-black/[0.05]"
+            >
+              <Receipt className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              Get receipt
+            </button>
+          )}
         </div>
       </motion.div>
-    </div>
+    </main>
   )
 }
