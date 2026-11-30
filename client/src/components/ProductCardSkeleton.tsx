@@ -1,14 +1,17 @@
 import type React from "react"
-import { Skeleton } from "./Skeleton"
 
-export const ProductCardSkeleton: React.FC = () => (
-    <div className="overflow-hidden rounded-2xl border border-gray-800 bg-gray-900 shadow-md">
-        <Skeleton className="h-48 w-full rounded-none bg-gray-800" />
-        <div className="space-y-3 p-6">
-            <Skeleton className="mx-auto h-6 w-3/4 bg-gray-700" />
-            <Skeleton className="mx-auto h-4 w-1/2 bg-gray-700" />
-            <Skeleton className="mx-auto h-7 w-1/3 bg-gray-700" />
-            <Skeleton className="h-11 w-full rounded-xl bg-gray-700" />
-        </div>
+/** Loading placeholder shaped like a shop product: photo, caption lines, add-to-bag. */
+export const ProductCardSkeleton: React.FC<{ index?: number }> = ({ index = 0 }) => (
+  <div aria-hidden="true">
+    <div
+      className="aspect-[4/3] animate-pulse rounded-[1.5rem] bg-black/[0.06]"
+      style={{ animationDelay: `${index * 70}ms` }}
+    />
+    <div className="mt-4 space-y-2.5">
+      <div className="h-3.5 w-1/4 animate-pulse rounded-full bg-black/[0.06]" />
+      <div className="h-5 w-3/4 animate-pulse rounded-full bg-black/[0.06]" />
+      <div className="h-4 w-1/3 animate-pulse rounded-full bg-black/[0.06]" />
+      <div className="h-11 w-full animate-pulse rounded-full bg-black/[0.06]" />
     </div>
+  </div>
 )

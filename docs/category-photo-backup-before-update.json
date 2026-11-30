@@ -1,0 +1,27 @@
+[
+  {
+    "CategoryId": "18b77486-0446-47f6-8a8c-54bcbc3a06b1",
+    "CategoryName": "Laptops",
+    "Image": "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&h=300&fit=crop"
+  },
+  {
+    "CategoryId": "8f9c4370-7388-4f37-810b-a5b735749525",
+    "CategoryName": "Smartwatches",
+    "Image": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&h=300&fit=crop"
+  },
+  {
+    "CategoryId": "3388c896-4511-4efa-8a25-aec904cc620d",
+    "CategoryName": "Smartphones",
+    "Image": "https://images.unsplash.com/photo-1511707267537-b85faf00021e?w=400&h=300&fit=crop"
+  },
+  {
+    "CategoryId": "75415c24-1316-4b0e-a5dc-bfe6f4907e41",
+    "CategoryName": "Tablets",
+    "Image": "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=400&h=300&fit=crop"
+  },
+  {
+    "CategoryId": "4644f2b4-e17f-4bc3-8ee1-159858ca852c",
+    "CategoryName": "Headphones",
+    "Image": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=300&fit=crop"
+  }
+]

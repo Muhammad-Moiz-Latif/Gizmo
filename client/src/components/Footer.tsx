@@ -51,6 +51,40 @@ export const Footer: React.FC = () => {
     { icon: Sparkles, text: "24/7 support" },
   ]
 
+  // Every page except the landing page gets a very small footer: one row, no columns.
+  if (!closing) {
+    const all = [
+      { name: "Shop", to: `${base}/Category/all` },
+      { name: "About", to: `${base}/aboutus` },
+      { name: "Contact", to: `${base}/contactus` },
+      { name: "FAQ", to: `${base}/faq` },
+      { name: "Shipping & Returns", to: `${base}/shipping&returns` },
+      { name: "Terms", to: `${base}/terms&conditions` },
+      { name: "Privacy", to: `${base}/privacypolicy` },
+    ]
+    return (
+      <footer className="on-dark bg-black font-display text-white">
+        <div className="mx-auto flex max-w-[1500px] flex-col gap-4 px-4 py-6 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12">
+          <p className="flex items-baseline gap-3 text-sm text-white/60">
+            <span className="text-lg font-semibold tracking-[-0.03em] text-white">Gizmo</span>
+            &copy; {new Date().getFullYear()} All rights reserved.
+          </p>
+          <nav aria-label="Footer">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/60">
+              {all.map((item) => (
+                <li key={item.name}>
+                  <Link to={item.to} className="transition-colors duration-150 hover:text-signal">
+                    {item.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </footer>
+    )
+  }
+
   const listGap = closing ? "mt-2 space-y-1.5 sm:mt-3 sm:space-y-2 lg:mt-4 lg:space-y-2.5" : "mt-5 space-y-3.5"
   const linkClass =
     "text-[15px] text-white/60 transition-colors duration-150 hover:text-signal"

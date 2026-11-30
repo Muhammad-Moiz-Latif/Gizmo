@@ -11,6 +11,8 @@ Status: **landing page built, awaiting the owner's review. No other page has bee
 >
 > **Update (fifth pass):** with the owner's approval, the seed photos in the live Neon DB were replaced (Images field only, 19 of 20 devices; Amazon Fire Max 11 kept its photos because no better match was found). The previous values are saved in `docs/seed-photo-backup-before-update.json` for reverting. Photos are Unsplash (free licence), picked by eye per device; some are close matches rather than the exact model (OnePlus shows a OnePlus 9, Galaxy S24 shows the S24 Ultra plus a Flip, Pixel 9 Pro is a render). `BrandWall` is now two rows with a volt dot between every name and volt marker highlights on the trust figures. The unbacked trust claims and countdown stay (mock project, owner's call).
 >
+> **Update (sixth pass): the landing page is committed (`6e68a2d`). Next page in progress: the category/shop page** (`client/src/pages/ProductsPage.tsx`, brief in `.impeccable/surfaces/client-src-pages-productspage-tsx.md`): big category title with italic tail, category photo (or a fan of three for "All devices"), counted category pills (volt fill when active), borderless photo grid with brand, name, price, condition, low-stock note and an always-visible Add to bag; hover crossfades to the device's second photo; numbered pagination. Pills are real links now. Categories Smartphones and Tablets had a dead and a wrong photo, replaced (backup in `docs/category-photo-backup-before-update.json`). Awaiting the owner's review before the next page.
+>
 > Read this top to bottom before changing anything. Sections 1 to 3 are the rules of engagement, 4 to 7 describe what exists, 8 to 11 are what is verified, what is not, and what to do next.
 
 ---
