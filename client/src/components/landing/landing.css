@@ -1,0 +1,127 @@
+/* ---------------------------------------------------------------------------
+   Landing hero: the Brand Index
+   The whole hero is exactly one screen. The bars are sized from the viewport
+   height so every brand fits under the navbar; hover effects are gated to real
+   pointers, while touch and keyboard use the click-to-open shelf.
+--------------------------------------------------------------------------- */
+
+/* Height the navbar, intro and header row take, per breakpoint. The bars share the rest. */
+.bi-hero { --hero-top: 18rem; }
+@media (min-width: 640px)  { .bi-hero { --hero-top: 19.5rem; } }
+@media (min-width: 1280px) { .bi-hero { --hero-top: 16.9rem; } }
+
+.bi-grid {
+  --row-h: clamp(2.6rem, calc((100svh - var(--hero-top)) / var(--slots)), 7rem);
+  --chrome: 6.5rem; /* room kept free on the right for the count and + */
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), var(--row-h));
+  column-gap: clamp(1.5rem, 3vw, 3rem);
+}
+
+/* Name size: bound by the row height and by the column width (the longest brand must fit). */
+.bi-name {
+  font-size: clamp(
+    1.3rem,
+    min(
+      calc(var(--row-h) * 0.76),
+      calc(((100vw - 2rem) / var(--cols) - var(--chrome)) / 5.4)
+    ),
+    6rem
+  );
+  transition: color 180ms var(--ease-out);
+}
+.bi-count {
+  transition: color 180ms var(--ease-out);
+}
+
+/* Short phones: two tight columns, so the + is dropped to give the names the width. */
+@media (max-width: 479px) and (max-height: 740px) {
+  .bi-grid { --chrome: 3.75rem; }
+  .bi-plus { display: none; }
+}
+.bi-plus {
+  transition: transform 220ms var(--ease-out), color 180ms var(--ease-out);
+}
+
+/* One authored moment: the bars lay themselves down, once. */
+@keyframes bi-enter {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.bi-row[data-enter="true"] {
+  animation: bi-enter 620ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 38ms);
+}
+
+/* The fan of device photos, tucked beside the + at the right end of the bar. */
+.bi-fan {
+  --card: clamp(4.5rem, 6.6vw, 6.5rem);
+  --step: calc(var(--card) * 0.52);
+  position: absolute;
+  right: 5.25rem;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 2;
+  display: none;
+}
+.bi-fan-card {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: var(--card);
+  height: var(--card);
+  margin-top: calc(var(--card) / -2);
+  border-radius: 0.95rem;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(10 10 10 / 0.08), 0 16px 34px -12px rgb(10 10 10 / 0.32);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) rotate(0deg) scale(0.9);
+  transition: transform 140ms var(--ease-out), opacity 120ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-fan { display: block; }
+
+  .bi-grid:has(.bi-row:hover) .bi-row:not(:hover) .bi-name,
+  .bi-grid:has(.bi-row:hover) .bi-row:not(:hover) .bi-count {
+    color: rgb(10 10 10 / 0.18);
+  }
+
+  .bi-row:hover .bi-name,
+  .bi-row:hover .bi-count { color: var(--signal); }
+  .bi-row:hover .bi-plus { color: var(--signal-ink); }
+
+  .bi-row:hover .bi-fan-card {
+    opacity: 1;
+    transform: translate3d(calc(var(--n) * var(--step)), calc(var(--ay) * 0.4rem - 0.25rem), 0) rotate(var(--r)) scale(1);
+    transition: transform 420ms var(--ease-out), opacity 160ms var(--ease-out);
+    transition-delay: calc(var(--i) * 30ms);
+  }
+}
+
+/* A brand's shelf replaces the bars in the same space, so the hero never grows. */
+@keyframes bi-shelf-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.bi-shelf {
+  animation: bi-shelf-in 280ms var(--ease-out) both;
+}
+@keyframes bi-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.bi-index-return {
+  animation: bi-fade-in 200ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bi-row[data-enter="true"] { animation: none; }
+  .bi-shelf { animation: bi-fade-in 160ms linear both; }
+  .bi-fan { display: none !important; }
+}

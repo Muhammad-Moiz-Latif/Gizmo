@@ -1,0 +1,148 @@
+# Gizmo UI/UX redesign: handoff
+
+Branch: `feat/ui-redesign` (cut from `main` at `1243fcd`, the merge of `perf/optimizations`).
+Status: **landing page built, awaiting the owner's review. No other page has been touched, by the owner's explicit instruction.**
+
+Read this top to bottom before changing anything. Sections 1 to 3 are the rules of engagement, 4 to 7 describe what exists, 8 to 11 are what is verified, what is not, and what to do next.
+
+---
+
+## 1. The owner's instructions (binding, in order given)
+
+1. Redesign and improve UI/UX using the **Impeccable** skill and **Emil Kowalski's design-engineering** skill. Not new features: fix and elevate what exists. The owner "likes the design as is" but wants more ingenuity and creativity, enough to impress a design-literate person.
+2. **Scope: the whole customer-facing product except the admin console.** Landing, navbar, footer, info pages, browse and product pages, cart, wishlist, checkout and success receipt, login/signup, profile. The admin console (`/admindashboard/*` and the admin login) is excluded and stays as is.
+3. **Start with the landing page.**
+4. **Approval gate: after the landing page, STOP. Ask the owner for approval, or for changes, before redesigning any other page.** Do not start the next page unprompted.
+5. Accent colour: the owner allowed one, "suitable or one worthy of this". The first pick (ultramarine blue, `#3426F2`) was **rejected** ("does not look nice"). The current accent is signal orange (section 5).
+6. **The hero must be exactly one screen tall, navbar included.** The owner loves the "bars" (ruled rows of brand names) and the hover image previews, but a hero that needs scrolling "defeats the purpose of a hero".
+7. **The hover images must sit at the bar's right end, beside the `+`.** A version that put them next to the brand name was rejected.
+
+Also standing from earlier in the project: no new features; commit and push only when asked.
+
+## 2. Product context
+
+Gizmo is a technology store: React 18 + Vite + TypeScript + Tailwind 3 + Redux Toolkit + React Router 6 + framer-motion on the client; Express + Prisma + PostgreSQL (Neon) on the server, Stripe checkout, Cloudinary uploads. Full record in [`PRODUCT.md`](PRODUCT.md) (audience: real shoppers and people judging the craft; positioning: admin-curated stock where condition is part of what you buy; principles: trust before delight in the buying path, show what you are buying, feel instant even when the server is not, craft is the differentiator, elevate don't replace).
+
+The performance and server work that precedes this (code-splitting, image diet, fixed refetch loops, guest-cart persistence, `/health` keep-alive workflow) is already merged to `main` and is not part of this branch.
+
+## 3. How to work (process the owner expects)
+
+- Use the `impeccable:impeccable` skill: product record (`PRODUCT.md`), a surface brief with a direction contract (`.impeccable/surfaces/`), build, capture, **finish review by the shipped `impeccable-finish-reviewer` agent (fresh, no inherited context)**, then the documenter writes `DESIGN.md` and `.impeccable/design.json`. Load the craft floor (`reference/craft-floor.md` under the skill directory) before any UI edit.
+- Use the `emil-design-eng` skill's rules for motion: custom ease-out `cubic-bezier(0.23,1,0.32,1)`, press feedback `scale(0.97)`, no animation on keyboard-initiated actions, only transform/opacity, hover effects gated behind `(hover: hover) and (pointer: fine)`, respect `prefers-reduced-motion`, no `ease-in`, no `scale(0)` entrances, avoid bounce.
+- Craft-floor bans that apply here: no kicker/eyebrow above headings, no section numbers, no gradient text, no side-stripe borders, no icon-tile card grids, no system display face, large text at least 3:1 contrast and body text at least 4.5:1.
+- No image generator exists on this machine (only ffmpeg), so every build is **code-led**; there are no comps.
+
+## 4. What is built (landing page, `/dashboard` and `/dashboard/:UserId`)
+
+Composition: the **Brand Index**, chosen by the owner from three dealt options. The catalogue itself is the headline.
+
+| Section | File | Notes |
+|---|---|---|
+| Page composition | `client/src/pages/LandingPage.tsx` | Opening, CategoryTiles, DealOfTheDay, FeaturedEdit, TrustLine, Promises |
+| Hero shell | `client/src/components/landing/LandingOpening.tsx` | One-screen section, headline, search (`/` focuses it), Shop collection, Contact us |
+| Brand Index (the centrepiece) | `client/src/components/landing/BrandIndex.tsx` + `landing.css` | Bars, hover fan, in-place shelf |
+| Categories | `client/src/components/landing/CategoryTiles.tsx` | Asymmetric tile set, first category leads at double size |
+| Deal of the day | `client/src/components/landing/DealOfTheDay.tsx` | Black inversion; owner's fixed 20% off and 24h countdown preserved |
+| The edit | `client/src/components/landing/FeaturedEdit.tsx` | Accordion of panels (wide), swipe row (small); one device per brand, excludes the deal device |
+| Trust | `client/src/components/landing/TrustLine.tsx` | Owner's trust claims as one sentence |
+| Promises | `client/src/components/landing/Promises.tsx` | The six service promises as a typographic list |
+| Shared | `SectionHeading.tsx`, `DeviceImage.tsx` (designed image-failure tile), `dealDevice.ts` | |
+| Footer (global chrome) | `client/src/components/Footer.tsx` | Rewritten; shared by every page |
+| Navbar (global chrome) | `client/src/components/UserNavbar.tsx` | **Only** badges recoloured and enlarged (10px numerals) and the display typeface applied. A full navbar redesign has NOT been done. |
+| Tokens | `client/src/index.css`, `client/tailwind.config.js` | Accent, font-faces, easing, selection and focus colours |
+| Fonts | `client/src/assets/fonts/` | Schibsted Grotesk, self-hosted variable WOFF2 (upright and italic, latin and latin-ext) |
+| Helpers | `client/src/utils/image.ts` (`optimizeImage(url, width, { resize })`), `client/src/hooks/useCartWishlist.ts` (adds `cartQuantity`) | |
+
+Deleted: the old `HeroSection`, `CategoryCarousel`, `DealoftheDay`, `FeaturedProducts`, `Newsletter`, `Testimonials`, `CategoryCardSkeleton` and the six brand-logo images only they used.
+
+Behaviour you can rely on in the hero: 13 brands ordered by stock depth (then A to Z); live search over brand and device name; hover dims the other bars and fans up to four of that brand's photos at the bar's right end; click, tap or Enter replaces the bars with that brand's shelf **in place** (the hero never grows); the "All brands" button or Escape returns, and focus lands back on the bar; Add to bag shows "In bag · n" and persists for guests; arrow keys move between bars; skeleton, empty and no-match states exist.
+
+## 5. Design system decisions
+
+- **Ground and ink:** `--paper #f7f7f5`, `--ink #0a0a0a`, black inversions for Deal and footer (class `on-dark` flips focus rings).
+- **Type:** Schibsted Grotesk (class `font-display`). Display 600, tracking about -0.04em, with a regular-weight italic second line at lower contrast (the page's recurring rhythm, kept from the owner's original). Counts use tabular numerals; **prices use proportional figures** (tabular numerals make the decimal point look like a gap).
+- **Accent: signal orange.** Tokens: `--signal #F04A12` (fills carrying BLACK text 5.7:1, large text on paper 3.4:1, any text on black), `--signal-ink #B93A0A` (small text or focus rings on light grounds, 5.4:1), `--signal-wash #FFF0E9`. Tailwind: `signal`, `signal-ink`, `signal-wash`. The accent is meaning, not decoration: primary action fill, bar hover ink, add-to-bag hover, focus, text selection, bag counts, deal price and discount pill. **Fills use black text, never white** (white on this orange fails contrast). To try another accent, change the three CSS variables and the three Tailwind values; the black-text-on-fill rule must be re-checked for contrast.
+- **Contrast values in use:** large italic and headline connectives `black/50` (white/50 on black); small text `black/60` (white/60 on black); body paragraphs `black/60`.
+- **Motion:** one authored moment (the bars lay down once on load, stagger about 38ms); hover fan 420ms ease-out with a stagger; shelf rises in 280ms; press `scale(0.97)`; reduced motion removes the fan and the entrance. No bounce or overshoot (the design detector flags it).
+- **Browser surfaces themed:** selection colour, `:focus-visible` ring, thin scrollbar.
+
+### The one-screen hero (how it works, so you can change it safely)
+`section.bi-hero` is `min-height: 100svh`. The bars share the height left under the intro. CSS variables in `landing.css` and set from `BrandIndex.tsx`:
+
+- `--hero-top`: height the navbar, intro and header take: `18rem` under 640px, `19.5rem` from 640 to 1279px, `16.9rem` from 1280px. **If you change the intro's height, change this.**
+- `--slots`: how many rows the height is divided into: 7 in two-column mode, 13 in one-column mode (never fewer, so a filtered list does not stretch its bars).
+- `--row-h = clamp(2.6rem, (100svh - --hero-top) / --slots, 7rem)`.
+- Brand name size `= clamp(1.3rem, min(--row-h * 0.76, ((100vw - 2rem) / --cols - --chrome) / 5.4), 6rem)`; `--chrome` is the room kept for the count and `+` (6.5rem; 3.75rem on short phones, where the `+` is hidden).
+- Two columns when `(min-width: 640px), (max-height: 740px)`; one column on tall phones. The intro row sits on one line only from `xl` (1280px); below that it stacks.
+
+## 6. Owner decisions still open (do not resolve silently)
+
+1. **Accent approval.** Is signal orange acceptable? Alternatives were not shown.
+2. **Seed photography is wrong or dead.** In the live DB an "iPad Pro 12.9" shows a Polaroid camera, a Samsung device shows a ring, and some Unsplash URLs return 404 (the designed fallback tile shows instead). This is database data, not code; it undercuts any showcase. Fixing it means writing to the live Neon database, which needs the owner's explicit approval and correct image sources.
+3. **Unbacked claims preserved from the owner's original copy** (kept verbatim, flagged, not mine to change): trust stats ("4.9 / 5", "10k+ verified reviews", "Best Tech Retailer 2025", "500k+ community"), the "Editor rated" tag on the featured device, the Deal of the Day's fixed 20% discount, and its 24-hour countdown that restarts on every page load (a dark pattern on a real store). Ask whether to keep, soften or remove.
+4. **Resting product evidence on the bars.** The reviewer suggested tiny thumbnails on each bar at rest so a first-time visitor sees product without hovering. Skipped on purpose (it could fight the typography and the current seed photos are wrong). The owner should say if they want it.
+5. **Navbar redesign.** Only badges and typeface changed so far. The nav row is still the old uppercase tracked links. A full pass is part of the "all customer pages" scope but needs a go-ahead.
+6. **Placeholder content in the footer** (address "123 Tech Street", info@gizmo.com, (123) 456-7890, social links pointing to `#`). Kept as they were.
+7. Behaviour changes to be aware of: Deal and shelf "Add to bag" now increments quantity on a repeat click for guests (the old deal button did not); footer "Shop" now links to `/dashboard/Category/all` (it was a broken relative link); the footer arrow now points to the collection (was home).
+
+## 7. Repo state
+
+- `PRODUCT.md`: confirmed product record (scope updated to "everything except admin").
+- `.impeccable/surfaces/client-src-pages-landingpage-tsx.md`: the **direction contract** (updated to the current one-screen, orange, fan-at-right direction; seed reference `seed:b7fbe38cfd7ae553`). It must not be copied into shipped code.
+- `.impeccable/.gitignore` ignores `baseline/` (my screenshots of the old design). `.impeccable/review/` ignores itself.
+- **`DESIGN.md` and `.impeccable/design.json` do not exist yet.** The documenter has not run (see section 9).
+- `docs/ui-redesign-checks/`: the browser-check scripts used here. They contain machine-specific paths (Edge location, throwaway profile directories) and need `puppeteer-core` installed beside them. `snap.js` captures states, `hero-fit.js` measures the one-screen guarantee across 12 viewports, `landing-check2.js` is the interaction suite for the current hero, `overflow.js` finds elements causing sideways scroll.
+
+## 8. Verification: what is proven and what is not
+
+**Proven on the current code (after the one-screen rework and recolour):**
+- `tsc -b` and ESLint (landing components, footer, hooks, utils) pass; the design detector reports no findings on the changed files (its one `Arial` finding is a pre-existing dead `.logotext` rule in `index.css`).
+- `hero-fit.js`: the hero is exactly one screen tall with all 13 bars visible, no clipped names and no sideways overflow at **1920x1080, 1536x864, 1440x900, 1366x768, 1280x720, 1280x1024, 1024x768, 820x1100, 768x1024, 390x844, 375x667, 360x740** (12 of 12).
+- Visual review at 1440x900 of rest and two hover states (left and right column) after the rework.
+
+**Proven only on the PREVIOUS hero (single column, blue accent, inline accordion):**
+- A 29-check interaction suite passed (search, `/` shortcut, single-open shelf, Escape, arrow keys, add to bag, persistence across reload, signed-in links, mobile layout). It has **not** been re-run against the new hero.
+- The first-viewport tool and the reviewer's captures were also taken before the rework.
+
+**Not done / not proven:**
+- `landing-check2.js` (the suite rewritten for the new hero) was written but **its run was interrupted by the owner; it has not completed.** Run it first.
+- The finish review (disposition: *fix*) happened on the old hero. Its items 1 to 6 were applied; item 7 (fan placement) was superseded by the owner's instruction; item 8 skipped. **A fresh full finish review on the current build is required**, with new captures.
+- Mobile and tablet screenshots of the new hero have not been looked at (only measured).
+- No `DESIGN.md`.
+
+## 9. Next steps, in order
+
+1. Restart the stack (section 10) and run `docs/ui-redesign-checks/landing-check2.js`; fix whatever fails.
+2. Recapture: desktop full page with every lazy image loaded (scroll the whole page and wait for `img.complete` first; a plain full-page shot renders lazy images black and was rejected once for that), mobile, tablet 820, hover states in both columns, shelf open (desktop and mobile), search state. Validate each file by opening it. Run `impeccable first-viewport http://localhost:5174/dashboard --thesis ".bi-row:first-child" --action 'section:first-of-type a[href$="/Category/all"]' --capture .impeccable/review` (use that action selector: a looser one matches a button far down the page and fails the fold check).
+3. Spawn `impeccable:impeccable-finish-reviewer` fresh with the original request, the brief path, the screenshots, the known-not-defects list (section 6 items 2 and 3, all devices are "New"), and the craft-floor path. Apply its material fixes in one batch, then send it back for a verdict pass.
+4. After the last correction, spawn the documenter (`impeccable:impeccable-documenter`) to write `DESIGN.md` and `.impeccable/design.json` from the built world.
+5. **Stop and show the owner the landing page.** Report: what changed, the open decisions in section 6, and the new accent. Wait for approval or changes.
+6. Only after approval, propose the order for the rest. Suggested: product browsing and product page; cart, wishlist, checkout and success receipt; login, signup, profile; navbar full pass; info pages (About, FAQ, Shipping & Returns, Terms, Privacy, Contact). Each gets its own brief and review, and the owner approves between pages. Admin is out.
+
+## 10. Running it locally (and gotchas that cost time)
+
+```bash
+# API (reads the live Neon DB; do not write test data to it)
+cd server
+export DATABASE_URL="$(grep -E '^DATABASE_URL' .env | sed -E "s/^DATABASE_URL=//; s/^'//; s/'$//")"
+export DIRECT_URL="${DATABASE_URL/-pooler/}"      # only needed for prisma CLI commands
+PORT=3101 npx ts-node index.ts
+
+# Client, pointed at that API (build-time env override; client/.env points at localhost:3000)
+cd client
+VITE_PUBLIC_API_URL=http://localhost:3101 npx vite --port 5174
+```
+
+- **Ports not to touch:** `5173` is the owner's own Vite dev server and `3000` is held by another process of theirs. Use 3101 and 5174, and stop only your own PIDs (find them by port). Never `taskkill /IM node.exe`; it was blocked once for good reason.
+- **Git Bash rewrites paths:** a bare `/dashboard` argument becomes a Windows path. Run capture scripts with `MSYS_NO_PATHCONV=1`.
+- **Long heredocs containing JavaScript trip the shell safety check** and get blocked ("cannot be sure it read this command"). Write script files with the file tool, then run them with a short command.
+- **Capture waits:** pages render a skeleton until `/AdminDashboard/GetDevices` and `getCategory` return; warm the API (curl both once or twice) before running the first-viewport tool, and wait for `li.bi-row` in your own scripts.
+- **Headless Edge** is the only browser installed. Launch it yourself with `--headless=new --remote-debugging-port=<port> --user-data-dir=<throwaway>` and connect with `puppeteer.connect`; letting puppeteer launch it failed.
+- Impeccable CLI lives at `C:/Users/<user>/.claude/plugins/cache/impeccable/impeccable/4.12.0/skills/impeccable/scripts/impeccable` (`context`, `concept-seed`, `surface-brief`, `first-viewport`, `detect`, `font-fetch`, `shot`). The `concept-seed` output prints the seed reference on its **last** lines; do not truncate it with `head`.
+- The catalogue today: 20 devices, 13 brands (Apple 5, Samsung 3, Google 2, ten brands with 1), 5 categories, every device `New` and `CONFIRMED`. No graded-used stock exists; the UI shows the stored condition value only and must not invent grades.
+
+## 11. Other pending items outside this branch
+
+- The GitHub Actions keep-alive workflow (`.github/workflows/keep-alive.yml`, on `main`) fails until the repository variable `BACKEND_URL` (the deployed Render URL, no trailing slash) is set under Settings > Secrets and variables > Actions > Variables. `gh` is not installed on this machine, so the owner must set it.
+- A commented-out connection string with a database password sits in `server/.env` line 16 (gitignored, not in the repo). It should be deleted and that password rotated if the database still exists.
+- Security issues found earlier and deliberately not touched (separate branch, owner's call): hardcoded admin password and JWT secrets, unauthenticated `/AdminDashboard/*` routes, user routes trusting the `UserId` in the URL, permissive CORS.

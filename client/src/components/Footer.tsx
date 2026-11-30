@@ -1,275 +1,184 @@
-import React from "react";
+import React from "react"
+import { Link, useParams } from "react-router-dom"
 import {
+  ArrowUpRight,
   Facebook,
-  Twitter,
   Instagram,
-  Youtube,
+  MapPin,
   Mail,
   Phone,
-  MapPin,
-  ArrowUpRight,
-  Truck,
-  Shield,
   RefreshCw,
+  Shield,
   Sparkles,
-} from "lucide-react";
-import { NavLink, useParams } from "react-router-dom";
+  Truck,
+  Twitter,
+  Youtube,
+} from "lucide-react"
 
 export const Footer: React.FC = () => {
-  const { UserId } = useParams();
+  const { UserId } = useParams()
+  const base = UserId === undefined ? "/dashboard" : `/dashboard/${UserId}`
 
-  const socialLinks = [
-    { icon: Facebook, href: "#", label: "Facebook" },
-    { icon: Twitter, href: "#", label: "Twitter" },
-    { icon: Instagram, href: "#", label: "Instagram" },
-    { icon: Youtube, href: "#", label: "Youtube" },
-  ];
+  const exploreLinks = [
+    { name: "Home", to: UserId === undefined ? "/" : `/dashboard/${UserId}` },
+    { name: "Shop", to: `${base}/Category/all` },
+    { name: "About Us", to: `${base}/aboutus` },
+    { name: "Contact", to: `${base}/contactus` },
+  ]
 
-  const quickLinks = [
-    {
-      name: "Home",
-      path: UserId === undefined ? "/" : `/dashboard/${UserId}`,
-    },
-    { name: "Shop", path: "Category" },
-    { name: "About Us", path: "aboutus" },
-    { name: "Contact", path: "contactus" },
-  ];
+  const supportLinks = [
+    { name: "FAQ", to: `${base}/faq` },
+    { name: "Shipping & Returns", to: `${base}/shipping&returns` },
+    { name: "Terms & Conditions", to: `${base}/terms&conditions` },
+    { name: "Privacy Policy", to: `${base}/privacypolicy` },
+  ]
 
-  const serviceLinks = [
-    { name: "FAQ", path: "faq" },
-    { name: "Shipping & Returns", path: "shipping&returns" },
-    { name: "Terms & Conditions", path: "terms&conditions" },
-    { name: "Privacy Policy", path: "privacypolicy" },
-  ];
+  const socials = [
+    { icon: Facebook, label: "Facebook" },
+    { icon: Twitter, label: "Twitter" },
+    { icon: Instagram, label: "Instagram" },
+    { icon: Youtube, label: "YouTube" },
+  ]
 
-  const features = [
-    { icon: Truck, text: "Free Shipping" },
-    { icon: Shield, text: "Secure Payments" },
-    { icon: RefreshCw, text: "Easy Returns" },
-    { icon: Sparkles, text: "24/7 Support" },
-  ];
+  const promises = [
+    { icon: Truck, text: "Free shipping" },
+    { icon: Shield, text: "Secure payments" },
+    { icon: RefreshCw, text: "Easy returns" },
+    { icon: Sparkles, text: "24/7 support" },
+  ]
+
+  const linkClass =
+    "text-[15px] text-white/60 transition-colors duration-150 hover:text-signal"
 
   return (
-    <footer className="relative overflow-hidden bg-black text-white">
-
-      {/* Background */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 opacity-[0.018] [background-image:linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] [background-size:60px_60px]" />
-
-        <div className="absolute bottom-[-4vw] left-1/2 -translate-x-1/2 whitespace-nowrap select-none text-[25vw] font-black leading-none tracking-[-0.1em] text-white/[0.025]">
-          GIZMO
+    <footer className="on-dark relative overflow-hidden bg-black font-display text-white">
+      <div className="mx-auto max-w-[1500px] px-4 sm:px-8 lg:px-12">
+        {/* Close */}
+        <div className="flex items-end justify-between gap-8 pb-16 pt-24 sm:pb-20 sm:pt-32">
+          <h2 className="text-balance text-[clamp(2.75rem,7vw,6rem)] font-semibold leading-[0.96] tracking-[-0.04em]">
+            Keep exploring.
+            <br />
+            <span className="font-normal italic text-white/50">Keep discovering.</span>
+          </h2>
+          <Link
+            to={`${base}/Category/all`}
+            aria-label="Shop the collection"
+            className="mb-2 flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white text-black transition-[transform,background-color] duration-200 ease-out-strong active:scale-95 sm:h-20 sm:w-20 [@media(hover:hover)]:hover:bg-signal"
+          >
+            <ArrowUpRight className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={1.75} aria-hidden="true" />
+          </Link>
         </div>
 
-        <div className="absolute left-[-200px] top-[-200px] h-[500px] w-[500px] rounded-full bg-white/[0.02] blur-3xl" />
-      </div>
-
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 lg:px-14 xl:px-20">
-
-        {/* Main CTA */}
-        <div className="border-b border-white/[0.08] py-20 sm:py-24 lg:py-28">
-          <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
-
-            <div>
-              <div className="mb-5 flex items-center gap-3">
-                <span className="h-px w-10 bg-white/25" />
-
-                <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-white/25">
-                  Stay curious
-                </span>
-              </div>
-
-              <h2 className="max-w-4xl text-5xl font-semibold leading-[0.88] tracking-[-0.065em] sm:text-6xl md:text-7xl lg:text-[7rem]">
-                Keep exploring.
-                <br />
-                <span className="font-light italic text-white/25">
-                  Keep discovering.
-                </span>
-              </h2>
-            </div>
-
-            <NavLink
-              to={UserId === undefined ? "/" : `/dashboard/${UserId}`}
-              className="group flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white text-black transition-all duration-500 hover:scale-105 sm:h-20 sm:w-20"
-              aria-label="Explore Gizmo"
-            >
-              <ArrowUpRight className="h-5 w-5 transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1" />
-            </NavLink>
-
-          </div>
-        </div>
-
-        {/* Footer Navigation */}
-        <div className="grid gap-12 py-14 md:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_0.7fr_1fr] lg:gap-16">
-
-          {/* Brand */}
+        {/* Columns */}
+        <div className="grid gap-12 border-t border-white/15 py-14 md:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           <div>
-            <div className="text-3xl font-semibold tracking-[-0.06em]">
-              Gizmo
-            </div>
-
-            <p className="mt-5 max-w-xs text-sm leading-7 text-white/30">
-              Technology, thoughtfully selected.
-              Products worth discovering, service
-              worth remembering.
+            <p className="text-2xl font-semibold tracking-[-0.03em]">Gizmo</p>
+            <p className="mt-4 max-w-[30ch] text-[15px] leading-7 text-white/55">
+              Technology, thoughtfully selected. Products worth discovering, service worth remembering.
             </p>
-
-            {/* Socials */}
-            <div className="mt-7 flex gap-2">
-              {socialLinks.map((item) => {
-                const Icon = item.icon;
-
-                return (
+            <ul className="mt-6 flex gap-2">
+              {socials.map(({ icon: Icon, label }) => (
+                <li key={label}>
                   <a
-                    key={item.label}
-                    href={item.href}
-                    aria-label={item.label}
-                    className="group flex h-9 w-9 items-center justify-center rounded-full border border-white/10 transition-all duration-300 hover:border-white/30 hover:bg-white"
+                    href="#"
+                    aria-label={label}
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-white/60 ring-1 ring-inset ring-white/15 transition-[color,background-color,box-shadow] duration-150 hover:text-signal hover:ring-signal"
                   >
-                    <Icon className="h-4 w-4 text-white/30 transition-colors duration-300 group-hover:text-black" />
+                    <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </a>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Explore */}
-          <div>
-            <p className="mb-6 text-[9px] font-semibold uppercase tracking-[0.3em] text-white/20">
-              Explore
-            </p>
-
-            <ul className="space-y-4">
-              {quickLinks.map((item) => (
-                <li key={item.name}>
-                  <NavLink
-                    to={item.path}
-                    className="group flex items-center gap-2 text-sm text-white/40 transition-colors duration-300 hover:text-white"
-                  >
-                    <span className="h-px w-0 bg-white/40 transition-all duration-300 group-hover:w-4" />
-                    {item.name}
-                  </NavLink>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Help */}
-          <div>
-            <p className="mb-6 text-[9px] font-semibold uppercase tracking-[0.3em] text-white/20">
-              Support
-            </p>
-
-            <ul className="space-y-4">
-              {serviceLinks.map((item) => (
+          <nav aria-label="Explore">
+            <h3 className="text-sm text-white/60">Explore</h3>
+            <ul className="mt-5 space-y-3.5">
+              {exploreLinks.map((item) => (
                 <li key={item.name}>
-                  <NavLink
-                    to={item.path}
-                    className="group flex items-center gap-2 text-sm text-white/40 transition-colors duration-300 hover:text-white"
-                  >
-                    <span className="h-px w-0 bg-white/40 transition-all duration-300 group-hover:w-4" />
+                  <Link to={item.to} className={linkClass}>
                     {item.name}
-                  </NavLink>
+                  </Link>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
-          {/* Contact */}
+          <nav aria-label="Support">
+            <h3 className="text-sm text-white/60">Support</h3>
+            <ul className="mt-5 space-y-3.5">
+              {supportLinks.map((item) => (
+                <li key={item.name}>
+                  <Link to={item.to} className={linkClass}>
+                    {item.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
           <div>
-            <p className="mb-6 text-[9px] font-semibold uppercase tracking-[0.3em] text-white/20">
-              Get in touch
-            </p>
-
-            <div className="space-y-5">
-
-              <div className="flex gap-3">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-white/20" />
-
-                <p className="text-sm leading-6 text-white/35">
+            <h3 className="text-sm text-white/60">Get in touch</h3>
+            <ul className="mt-5 space-y-3.5 text-[15px] text-white/60">
+              <li className="flex gap-3">
+                <MapPin className="mt-1 h-4 w-4 shrink-0 text-white/60" strokeWidth={1.75} aria-hidden="true" />
+                <span>
                   123 Tech Street,
                   <br />
                   Gadget City, TC 12345
-                </p>
-              </div>
-
-              <a
-                href="mailto:info@gizmo.com"
-                className="flex items-center gap-3 text-sm text-white/35 transition-colors hover:text-white"
-              >
-                <Mail className="h-4 w-4 text-white/20" />
-                info@gizmo.com
-              </a>
-
-              <a
-                href="tel:+11234567890"
-                className="flex items-center gap-3 text-sm text-white/35 transition-colors hover:text-white"
-              >
-                <Phone className="h-4 w-4 text-white/20" />
-                (123) 456-7890
-              </a>
-
-            </div>
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <Mail className="mt-1 h-4 w-4 shrink-0 text-white/60" strokeWidth={1.75} aria-hidden="true" />
+                <a href="mailto:info@gizmo.com" className="transition-colors duration-150 hover:text-signal">
+                  info@gizmo.com
+                </a>
+              </li>
+              <li className="flex gap-3">
+                <Phone className="mt-1 h-4 w-4 shrink-0 text-white/60" strokeWidth={1.75} aria-hidden="true" />
+                <a href="tel:+11234567890" className="tabular-nums transition-colors duration-150 hover:text-signal">
+                  (123) 456-7890
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
 
-        {/* Service Strip */}
-        <div className="border-y border-white/[0.07] py-6">
-          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 sm:justify-between">
+        {/* Promises */}
+        <ul className="grid grid-cols-2 gap-6 border-t border-white/15 py-8 sm:grid-cols-4">
+          {promises.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-center gap-3 text-sm text-white/55">
+              <Icon className="h-4 w-4 text-white/60" strokeWidth={1.75} aria-hidden="true" />
+              {text}
+            </li>
+          ))}
+        </ul>
 
-            {features.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <div
-                  key={item.text}
-                  className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-white/25"
-                >
-                  <Icon className="h-3.5 w-3.5 text-white/20" />
-                  {item.text}
-                </div>
-              );
-            })}
-
-          </div>
+        {/* Legal */}
+        <div className="flex flex-col gap-3 border-t border-white/15 py-8 text-sm text-white/60 sm:flex-row sm:items-center sm:justify-between">
+          <p>&copy; {new Date().getFullYear()} Gizmo. All rights reserved.</p>
+          <ul className="flex gap-6">
+            <li>
+              <Link to={`${base}/terms&conditions`} className="transition-colors duration-150 hover:text-signal">
+                Terms
+              </Link>
+            </li>
+            <li>
+              <Link to={`${base}/privacypolicy`} className="transition-colors duration-150 hover:text-signal">
+                Privacy
+              </Link>
+            </li>
+          </ul>
         </div>
+      </div>
 
-        {/* Bottom */}
-        <div className="flex flex-col gap-5 py-7 sm:flex-row sm:items-center sm:justify-between">
-
-          <p className="text-[10px] text-white/15">
-            © {new Date().getFullYear()} Gizmo. All rights reserved.
-          </p>
-
-          <div className="flex items-center gap-6">
-            <NavLink
-              to="/terms"
-              className="text-[10px] text-white/15 transition-colors hover:text-white/40"
-            >
-              Terms
-            </NavLink>
-
-            <NavLink
-              to="/privacy"
-              className="text-[10px] text-white/15 transition-colors hover:text-white/40"
-            >
-              Privacy
-            </NavLink>
-
-            <NavLink
-              to="/cookies"
-              className="text-[10px] text-white/15 transition-colors hover:text-white/40"
-            >
-              Cookies
-            </NavLink>
-          </div>
-
-          <span className="font-mono text-[9px] tracking-[0.25em] text-white/10">
-            GZM / 2026
-          </span>
-
-        </div>
-
+      {/* The one ghost wordmark, cropped by the page edge. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none whitespace-nowrap text-center text-[clamp(8rem,31vw,30rem)] font-semibold leading-[0.74] tracking-[-0.05em] text-white/[0.05]"
+      >
+        Gizmo
       </div>
     </footer>
-  );
-};
+  )
+}

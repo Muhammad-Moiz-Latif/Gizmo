@@ -1,20 +1,20 @@
-import { HeroSection } from "../components/HeroSection";
-import { CategoryCarousel } from "../components/CategoryCarousel";
-import { FeaturedProducts } from "../components/FeaturedProducts";
-import { Features } from "../components/Newsletter";
-import { Testimonials } from "../components/Testimonials";
-import { DealOfTheDay } from "../components/DealoftheDay";
+import { LandingOpening } from "../components/landing/LandingOpening";
+import { CategoryTiles } from "../components/landing/CategoryTiles";
+import { DealOfTheDay } from "../components/landing/DealOfTheDay";
+import { FeaturedEdit } from "../components/landing/FeaturedEdit";
+import { TrustLine } from "../components/landing/TrustLine";
+import { Promises } from "../components/landing/Promises";
 
 
 export const LandingPage = () => {
     return (
         <div>
-            <HeroSection />
-            <CategoryCarousel />
+            <LandingOpening />
+            <CategoryTiles />
             <DealOfTheDay />
-            <FeaturedProducts />
-            <Features />
-            <Testimonials />
+            <FeaturedEdit />
+            <TrustLine />
+            <Promises />
         </div>
     )
 }
