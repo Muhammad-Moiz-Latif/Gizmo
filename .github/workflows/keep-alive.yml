@@ -1,0 +1,49 @@
+name: Keep server warm
+
+# Render's free web services spin down after ~15 min without traffic, and Neon
+# suspends its database compute after ~5 min idle. The first visitor after either
+# one waits for a cold start. This pings /health (which also queries the database)
+# so both stay awake.
+#
+# Setup (once): GitHub repo -> Settings -> Secrets and variables -> Actions ->
+# Variables -> New repository variable:
+#   BACKEND_URL = https://<your-service>.onrender.com   (no trailing slash)
+#
+# Notes:
+# - 5 minutes is GitHub's minimum schedule interval. Runs can start a few minutes
+#   late when GitHub is busy, so this reduces cold starts rather than guaranteeing none.
+# - Keeping Neon awake around the clock uses more compute hours than letting it
+#   suspend. If that matters, change the cron to "*/10 * * * *" (Render stays awake;
+#   Neon may suspend between pings).
+# - GitHub pauses scheduled workflows in public repos after 60 days with no repo
+#   activity; re-enable it from the Actions tab if that happens.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Ping /health
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "::error::Repository variable BACKEND_URL is not set (see the comment at the top of this file)."
+            exit 1
+          fi
+          # A cold Render instance can take ~60s to answer, so allow a long timeout and retry.
+          curl --fail --silent --show-error \
+               --max-time 90 --retry 2 --retry-delay 15 --retry-all-errors \
+               "${BACKEND_URL%/}/health"
+          echo

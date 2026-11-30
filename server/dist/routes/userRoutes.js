@@ -54,6 +54,21 @@ exports.router.get("/", (req, res) => {
 exports.router.get("/status", (req, res) => {
     res.json({ status: "Server is running", timestamp: new Date().toISOString() });
 });
+// Keep-alive target for the scheduled ping (.github/workflows/keep-alive.yml).
+// Unlike /status it makes a real round trip to Postgres, so a ping also wakes
+// the (auto-suspending) database, not just the web server.
+exports.router.get("/health", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const started = Date.now();
+    try {
+        await prisma_1.prisma.$queryRaw `SELECT 1`;
+        res.json({ status: "ok", db: "ok", dbMs: Date.now() - started });
+    }
+    catch (error) {
+        console.error("Health check: database unreachable:", error);
+        res.status(503).json({ status: "degraded", db: "unreachable" });
+    }
+});
 /* -------------------------------------------------------------------------- */
 /* Admin: data                                                                */
 /* -------------------------------------------------------------------------- */
