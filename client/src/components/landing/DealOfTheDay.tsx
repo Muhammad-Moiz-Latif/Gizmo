@@ -54,7 +54,7 @@ function Countdown() {
     <div role="timer" aria-label="Time left on this offer" className="flex flex-wrap items-baseline gap-x-5 gap-y-2 sm:gap-x-7">
       {units.map(([key, label]) => (
         <div key={key} className="flex items-baseline gap-1.5">
-          <span className="font-display text-[clamp(2rem,4vw,3.5rem)] font-semibold leading-none tabular-nums tracking-[-0.03em]">
+          <span className="font-display text-[clamp(1.5rem,min(3.2vw,6svh),2.75rem)] font-semibold leading-none tabular-nums tracking-[-0.03em]">
             {pad(left[key])}
           </span>
           <span className="text-sm text-white/60">{label}</span>
@@ -77,7 +77,7 @@ export function DealOfTheDay() {
   if (!deal) {
     if (loading || !fetched) {
       return (
-        <section className="on-dark bg-black px-4 py-24 sm:px-8 lg:px-12" aria-busy="true">
+        <section className="on-dark h-[100svh] bg-black px-4 pt-28 sm:px-8 lg:px-12" aria-busy="true">
           <div className="mx-auto grid max-w-[1500px] gap-8 lg:grid-cols-2">
             <div className="aspect-[5/4] animate-pulse rounded-[2rem] bg-white/[0.06]" />
             <div className="space-y-4 self-center">
@@ -96,57 +96,59 @@ export function DealOfTheDay() {
   const inBag = cartQuantity(deal.DeviceId)
 
   return (
-    <section className="on-dark bg-black py-20 font-display text-white sm:py-24 lg:py-32">
-      <div className="mx-auto grid max-w-[1500px] items-center gap-10 px-4 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:gap-20 lg:px-12">
+    <section className="on-dark flex h-[100svh] min-h-[36rem] flex-col bg-black pb-4 pt-[5.5rem] font-display text-white sm:pb-6 sm:pt-[6rem]">
+      <div className="mx-auto grid min-h-0 w-full max-w-[1500px] flex-1 grid-rows-[minmax(0,1fr)_auto] gap-5 px-4 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:grid-rows-1 lg:items-stretch lg:gap-16 lg:px-12">
         <Link
           to={`${base}/Device/${deal.DeviceId}`}
-          className="group relative block aspect-[5/4] overflow-hidden rounded-[2rem] bg-white/[0.05]"
+          className="group relative block min-h-0 overflow-hidden rounded-[1.75rem] bg-white/[0.05]"
         >
           <DeviceImage
             src={optimizeImage(deal.Images?.[0], 1100, { resize: true })}
             alt={deal.DeviceName}
             label={deal.DeviceName}
             eager
-            className="h-full w-full object-cover transition-transform duration-500 ease-out-strong [@media(hover:hover)]:group-hover:scale-[1.03]"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out-strong [@media(hover:hover)]:group-hover:scale-[1.03]"
           />
-          <span className="absolute left-5 top-5 rounded-full bg-signal px-4 py-2 text-sm font-semibold text-black">
+          <span className="absolute left-4 top-4 rounded-full bg-signal px-4 py-2 text-sm font-semibold text-black sm:left-5 sm:top-5">
             20% off
           </span>
         </Link>
 
-        <div className="min-w-0">
-          <h2 className="text-balance text-[clamp(2.5rem,5.2vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.04em]">
-            Deal of
-            <br />
-            <span className="font-normal italic text-white/50">the day.</span>
+        <div className="flex min-h-0 min-w-0 flex-col justify-between gap-4">
+          <div>
+          <h2 className="text-balance text-[clamp(2rem,min(4.6vw,8svh),4.5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">
+            Deal of <span className="font-normal italic text-white/50">the day.</span>
           </h2>
-          <p className="mt-6 max-w-[40ch] text-base leading-7 text-white/55">
+          <p className="mt-3 hidden max-w-[40ch] text-base leading-7 text-white/60 sm:block">
             One product. One special price. When the clock runs out, this deal disappears.
           </p>
+          </div>
 
-          <div className="mt-10 border-t border-white/15 pt-8">
+          <div>
+          <div className="border-t border-white/15 pt-4 sm:pt-5">
             <p className="text-sm text-white/60">{deal.Brand}</p>
-            <h3 className="mt-1 text-2xl font-semibold tracking-[-0.025em]">{deal.DeviceName}</h3>
-            <p className="mt-4 flex items-baseline gap-4">
-              <span className="text-[clamp(2rem,3.4vw,3rem)] font-semibold tracking-[-0.03em] text-signal">
+            <h3 className="mt-0.5 truncate text-xl font-semibold tracking-[-0.025em] sm:text-2xl">{deal.DeviceName}</h3>
+            <p className="mt-2 flex items-baseline gap-3 sm:mt-3 sm:gap-4">
+              <span className="text-[clamp(1.75rem,3.2vw,2.75rem)] font-semibold tracking-[-0.03em] text-signal">
                 {money(discounted)}
               </span>
-              <span className="text-lg text-white/60 line-through">{money(deal.Price)}</span>
+              <span className="text-base text-white/60 line-through sm:text-lg">{money(deal.Price)}</span>
             </p>
           </div>
 
-          <div className="mt-8">
-            <p className="mb-3 text-sm text-white/60">Offer ends in</p>
+          <div className="mt-4 sm:mt-5">
+            <p className="mb-2 text-sm text-white/60">Offer ends in</p>
             <Countdown />
+          </div>
           </div>
 
           <button
             type="button"
             onClick={() => addToCart(deal.DeviceId)}
-            className={`mt-10 flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-[transform,background-color,color] duration-150 ease-out-strong active:scale-[0.97] sm:w-auto sm:min-w-[18rem] ${
+            className={`flex h-14 min-h-[3.5rem] w-full shrink-0 items-center justify-center gap-2 rounded-full text-base font-semibold transition-[transform,background-color,color] duration-150 ease-out-strong active:scale-[0.97] sm:h-16 sm:min-h-[4rem] sm:w-full sm:text-lg ${
               inBag > 0
                 ? "bg-white/10 text-white ring-1 ring-inset ring-white/25"
-                : "bg-white text-black [@media(hover:hover)]:hover:bg-signal"
+                : "bg-signal text-black [@media(hover:hover)]:hover:bg-white"
             }`}
           >
             {inBag > 0 ? (
@@ -158,7 +160,6 @@ export function DealOfTheDay() {
               "Add to bag"
             )}
           </button>
-          <p className="mt-4 text-sm text-white/60">Limited availability</p>
         </div>
       </div>
     </section>

@@ -15,7 +15,8 @@ Scope note: the page also carries the global navbar and footer, which every cust
 - Proof on hand (all real, from the live catalogue): 20 devices, 13 brands (Apple 5, Samsung 3, Google 2, ten brands with 1), 5 categories, every device New and in stock. No graded-used stock exists yet, so condition is shown only as the stored value.
 - Preserved copy and behaviour (owner's): hero line "Experience media like never before.", subcopy, Shop Collection / Contact Us, Deal of the Day (fixed 20% off, 24h countdown), featured devices (one per brand, max 5), six service promises, trust stats, footer links.
 - Flag for owner: trust stats (4.9/5, 10k+ reviews, 2025 award, 500k+ community) and the Deal-of-the-Day discount/countdown are not backed by data.
-- Accent (owner-approved system change): one committed signal orange (#F04A12). The owner rejected the first choice, an ultramarine blue (#3426F2), as not nice. Meaning, not decoration: the primary action fill, hover ink on the bars, the buy-button hover, focus, selection, bag count. Fills carry BLACK text; small orange text on light uses the deeper ink (#B93A0A).
+- Accent (second pass, owner asked for a new pick): one committed volt (#D2FF3D), replacing signal orange (#F04A12) and the rejected ultramarine (#3426F2). A FILL only: the primary action, the hovered bar as a highlighter band, the buy-button, selection, bag count, the deal price on black. Fills carry BLACK text; small volt-family text on light grounds uses the olive ink (#4F6B00).
+- Page structure (second pass): hero+navbar, categories, the edit, the deal, trust, then closing CTA+footer. Every section is one viewport tall (100svh); no section scrolls.
 
 ## Direction contract
 

@@ -32,7 +32,7 @@ function FeaturedActions({ device, tone }: { device: Device; tone: "light" | "da
           inBag > 0
             ? onDark
               ? "bg-white/15 text-white ring-1 ring-inset ring-white/30"
-              : "bg-signal-wash text-signal-ink ring-1 ring-inset ring-signal/40"
+              : "bg-signal-wash text-signal-ink ring-1 ring-inset ring-signal-ink/40"
             : onDark
               ? "bg-white text-black [@media(hover:hover)]:hover:bg-signal"
               : "bg-black text-white [@media(hover:hover)]:hover:bg-signal [@media(hover:hover)]:hover:text-black"
@@ -72,7 +72,7 @@ function WishlistButton({ deviceId, name }: { deviceId: string; name: string }) 
       className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black transition-[transform,background-color] duration-150 ease-out-strong active:scale-95 [@media(hover:hover)]:hover:bg-white"
     >
       <Heart
-        className={`h-[18px] w-[18px] transition-colors duration-150 ${saved ? "fill-signal text-signal" : ""}`}
+        className={`h-[18px] w-[18px] transition-colors duration-150 ${saved ? "fill-black text-black" : ""}`}
         strokeWidth={1.75}
         aria-hidden="true"
       />
@@ -112,14 +112,26 @@ export function FeaturedEdit() {
   const showSkeleton = loading || !fetched
 
   return (
-    <section className="bg-[var(--paper)] pb-24 pt-20 font-display text-[var(--ink)] sm:pt-24 lg:pb-32 lg:pt-32">
-      <div className="mx-auto max-w-[1500px] px-4 sm:px-8 lg:px-12">
-        <SectionHeading title="The edit." italic="Selected for you.">
+    <section className="flex h-[100svh] min-h-[36rem] flex-col bg-white pb-4 pt-[5.5rem] font-display text-[var(--ink)] sm:pb-6 sm:pt-[6rem]">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1500px] flex-1 flex-col px-4 sm:px-8 lg:px-12">
+        <SectionHeading
+          title="The edit."
+          italic="Selected for you."
+          action={
+            <Link
+              to={`${base}/Category/all`}
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-5 text-sm font-semibold ring-1 ring-inset ring-black/15 transition-[transform,background-color,box-shadow] duration-150 ease-out-strong active:scale-[0.97] [@media(hover:hover)]:hover:bg-signal [@media(hover:hover)]:hover:ring-signal"
+            >
+              Shop all
+              <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </Link>
+          }
+        >
           A considered collection of standout technology, chosen for people who appreciate the little details.
         </SectionHeading>
 
         {showSkeleton ? (
-          <div className="mt-12 flex h-[28rem] gap-3 lg:mt-16" aria-busy="true">
+          <div className="mt-4 flex min-h-0 flex-1 gap-3 sm:mt-6" aria-busy="true">
             {[5, 1, 1, 1, 1].map((grow, i) => (
               <div
                 key={i}
@@ -129,14 +141,14 @@ export function FeaturedEdit() {
             ))}
           </div>
         ) : featured.length === 0 ? null : wide ? (
-          <div className="mt-12 flex h-[clamp(30rem,44vw,38rem)] gap-3 lg:mt-16">
+          <div className="mt-4 flex min-h-0 flex-1 gap-3 sm:mt-6">
             {featured.map((device, index) => {
               const open = index === active
               return (
                 <article
                   key={device.DeviceId}
                   aria-label={device.DeviceName}
-                  className="relative isolate min-w-0 overflow-hidden rounded-[1.75rem] bg-black text-white"
+                  className="group relative isolate min-w-0 overflow-hidden rounded-[1.75rem] bg-black text-white"
                   style={{
                     flex: `${open ? 5 : 1} 1 0%`,
                     transition: "flex-grow 480ms var(--ease-out)",
@@ -147,8 +159,10 @@ export function FeaturedEdit() {
                     alt=""
                     label={device.DeviceName}
                     fallbackClassName="bg-gradient-to-br from-neutral-700 to-neutral-900 text-white/25"
-                    className={`absolute inset-0 -z-10 h-full w-full object-cover transition-[opacity,transform] duration-500 ease-out-strong ${
-                      open ? "scale-100 opacity-100" : "scale-[1.06] opacity-55"
+                    className={`absolute inset-0 -z-10 h-full w-full object-cover transition-[opacity,transform] duration-700 ease-out-strong ${
+                      open
+                        ? "scale-100 opacity-100 [@media(hover:hover)]:group-hover:scale-[1.06]"
+                        : "scale-[1.06] opacity-55 [@media(hover:hover)]:group-hover:scale-[1.12] [@media(hover:hover)]:group-hover:opacity-90"
                     }`}
                   />
                   <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/15 to-black/0" />
@@ -194,38 +208,28 @@ export function FeaturedEdit() {
             })}
           </div>
         ) : (
-          <ul className="-mx-4 mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 [scrollbar-width:none]">
+          <ul className="-mx-4 mt-4 flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none]">
             {featured.map((device) => (
-              <li key={device.DeviceId} className="w-[82%] shrink-0 snap-start">
-                <div className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] bg-black/[0.05]">
+              <li key={device.DeviceId} className="flex h-full w-[82%] shrink-0 snap-start flex-col">
+                <div className="relative min-h-0 flex-1 overflow-hidden rounded-[1.5rem] bg-black/[0.05]">
                   <DeviceImage
                     src={optimizeImage(device.Images?.[0], 800, { resize: true })}
                     alt={device.DeviceName}
                     label={device.DeviceName}
-                    className="h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover"
                   />
                   <div className="absolute right-3 top-3">
                     <WishlistButton deviceId={device.DeviceId} name={device.DeviceName} />
                   </div>
                 </div>
-                <p className="mt-4 text-sm text-black/60">{device.Brand}</p>
-                <h3 className="text-xl font-semibold tracking-[-0.025em]">{device.DeviceName}</h3>
-                <p className="mb-4 mt-1 font-medium">{money(device.Price)}</p>
+                <p className="mt-3 text-sm text-black/60">{device.Brand}</p>
+                <h3 className="truncate text-xl font-semibold tracking-[-0.025em]">{device.DeviceName}</h3>
+                <p className="mb-2 font-medium">{money(device.Price)}</p>
                 <FeaturedActions device={device} tone="light" />
               </li>
             ))}
           </ul>
         )}
-
-        <div className="mt-10">
-          <Link
-            to={`${base}/Category/all`}
-            className="inline-flex h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold ring-1 ring-inset ring-black/15 transition-[transform,background-color,color,box-shadow] duration-150 ease-out-strong active:scale-[0.97] [@media(hover:hover)]:hover:bg-signal [@media(hover:hover)]:hover:text-black [@media(hover:hover)]:hover:ring-signal"
-          >
-            Discover something better
-            <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          </Link>
-        </div>
       </div>
     </section>
   )

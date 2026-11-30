@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { SectionHeading } from "./SectionHeading"
 
 // The owner's six service promises, kept word for word.
@@ -34,28 +35,57 @@ const promises = [
   },
 ]
 
+/**
+ * "More than just tech": the six promises speak the hero's own language: ruled bars of big
+ * type. Point at, focus or tap a bar and it opens as a highlighter band with its sentence,
+ * while the others compress. One is always open, so the screen is never just titles.
+ */
 export function Promises() {
+  const [active, setActive] = useState(0)
+
   return (
-    <section className="bg-white py-20 font-display text-[var(--ink)] sm:py-24 lg:py-32">
-      <div className="mx-auto max-w-[1500px] px-4 sm:px-8 lg:px-12">
+    <section className="flex h-[100svh] min-h-[36rem] flex-col bg-white pb-4 pt-[5.5rem] font-display text-[var(--ink)] sm:pb-6 sm:pt-[6rem]">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1500px] flex-1 flex-col px-4 sm:px-8 lg:px-12">
         <SectionHeading title="More than" italic="just tech.">
-          Great technology isn&rsquo;t only about what&rsquo;s inside the box. It&rsquo;s about everything around it:
-          finding it, buying it, receiving it, and knowing we&rsquo;re here when you need us.
+          Great technology isn&rsquo;t only about what&rsquo;s inside the box. It&rsquo;s about everything around it.
         </SectionHeading>
 
-        <ul className="mt-14 border-b border-black/15 lg:mt-20">
-          {promises.map((promise) => (
-            <li
-              key={promise.title}
-              className="grid gap-3 border-t border-black/15 py-7 sm:py-9 lg:grid-cols-[1fr_minmax(0,26rem)] lg:items-baseline lg:gap-16"
-            >
-              <h3 className="text-[clamp(2rem,4.2vw,3.75rem)] font-semibold leading-none tracking-[-0.04em]">
-                {promise.title}{" "}
-                <span className="font-normal italic text-black/50">{promise.label}</span>
-              </h3>
-              <p className="text-[15px] leading-7 text-black/60 sm:text-base">{promise.description}</p>
-            </li>
-          ))}
+        <ul className="mt-4 flex min-h-0 flex-1 flex-col sm:mt-6">
+          {promises.map((promise, index) => {
+            const open = index === active
+            return (
+              <li
+                key={promise.title}
+                className="min-h-0 border-t border-black/15 py-1 last:border-b"
+                style={{ flex: `${open ? 3.2 : 1} 1 0%`, transition: "flex-grow 420ms var(--ease-out)" }}
+              >
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onMouseEnter={() => setActive(index)}
+                  onFocus={() => setActive(index)}
+                  onClick={() => setActive(index)}
+                  className={`flex h-full w-full flex-col justify-center gap-1 rounded-2xl px-3 text-left transition-colors duration-200 ease-out-strong sm:flex-row sm:items-center sm:justify-between sm:gap-10 sm:px-5 ${
+                    open ? "bg-signal" : "[@media(hover:hover)]:hover:bg-black/[0.03]"
+                  }`}
+                >
+                  <span className="text-[clamp(1.75rem,min(5.2vw,6.6svh),5rem)] font-semibold leading-none tracking-[-0.04em]">
+                    {promise.title}{" "}
+                    <span className={`font-normal italic ${open ? "text-black/60" : "text-black/50"}`}>
+                      {promise.label}
+                    </span>
+                  </span>
+                  <span
+                    className={`max-w-[36ch] text-[15px] leading-6 transition-opacity duration-300 ease-out-strong sm:text-base sm:leading-7 ${
+                      open ? "block opacity-100" : "hidden opacity-0 sm:block"
+                    } ${open ? "text-black/80" : "sm:invisible"}`}
+                  >
+                    {promise.description}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
         </ul>
       </div>
     </section>

@@ -41,9 +41,9 @@
 }
 
 :root {
-  --signal: #f04a12;       /* the accent: fills with black text (5.7:1), large text on paper (3.4:1), any text on black */
-  --signal-ink: #b93a0a;   /* the accent as small text or focus ring on light grounds (5.4:1) */
-  --signal-wash: #fff0e9;  /* quiet tint on light grounds */
+  --signal: #d2ff3d;       /* volt: a FILL carrying black text (16:1), or any text on black (17:1). Never text on a light ground. */
+  --signal-ink: #4f6b00;   /* volt as small text or focus ring on light grounds (5.6:1 on paper) */
+  --signal-wash: #f2fbcf;  /* quiet tint on light grounds */
   --paper: #f7f7f5;
   --ink: #0a0a0a;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

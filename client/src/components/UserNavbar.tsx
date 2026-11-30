@@ -15,6 +15,8 @@ import { CartDropDown } from "./CartDropDown";
 import { getAvatarUrl, handleAvatarError } from "../utils/avatar";
 
 import toast from "react-hot-toast";
+import { ArrowUpRight } from "lucide-react";
+import { optimizeImage } from "../utils/image";
 
 interface UserNavbarProps {
     ImageURl: string;
@@ -329,15 +331,15 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                   rounded-full
                   px-4
                   py-2.5
-                  text-[10px]
+                  text-[11px]
                   font-semibold
                   uppercase
-                  tracking-[0.18em]
+                  tracking-[0.16em]
                   transition-all
                   duration-300
                   ${isActive
                                     ? "bg-black text-white"
-                                    : "text-black/45 hover:bg-black/[0.045] hover:text-black"
+                                    : "text-black/65 hover:bg-black/[0.05] hover:text-black"
                                 }
                 `
                             }
@@ -368,11 +370,11 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                   rounded-full
                   px-4
                   py-2.5
-                  text-[10px]
+                  text-[11px]
                   font-semibold
                   uppercase
-                  tracking-[0.18em]
-                  text-black/45
+                  tracking-[0.16em]
+                  text-black/65
                   transition-all
                   duration-300
                   hover:bg-black/[0.045]
@@ -424,7 +426,7 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                       left-1/2
                       top-full
                       mt-3
-                      w-56
+                      w-64
                       -translate-x-1/2
                       overflow-hidden
                       rounded-2xl
@@ -441,11 +443,11 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                         px-3
                         pb-2
                         pt-1
-                        text-[8px]
-                        font-bold
+                        text-[10px]
+                        font-semibold
                         uppercase
-                        tracking-[0.28em]
-                        text-black/25
+                        tracking-[0.2em]
+                        text-black/55
                       "
                                         >
                                             Browse collection
@@ -479,11 +481,25 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                           hover:text-white
                         "
                                             >
-                                                {category.CategoryName}
-
-                                                <span className="text-white opacity-0 transition-opacity duration-200 group-hover:opacity-60">
-                                                    ↗
+                                                <span className="flex min-w-0 items-center gap-3">
+                                                    <span className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-black/[0.06]">
+                                                        {category.Image ? (
+                                                            <img
+                                                                src={optimizeImage(category.Image, 96, { resize: true })}
+                                                                alt=""
+                                                                loading="lazy"
+                                                                className="h-full w-full object-cover"
+                                                            />
+                                                        ) : null}
+                                                    </span>
+                                                    <span className="truncate">{category.CategoryName}</span>
                                                 </span>
+
+                                                <ArrowUpRight
+                                                    className="h-4 w-4 shrink-0 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-70"
+                                                    strokeWidth={2}
+                                                    aria-hidden="true"
+                                                />
                                             </NavLink>
                                         ))}
                                     </motion.div>
@@ -498,15 +514,15 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                   rounded-full
                   px-4
                   py-2.5
-                  text-[10px]
+                  text-[11px]
                   font-semibold
                   uppercase
-                  tracking-[0.18em]
+                  tracking-[0.16em]
                   transition-all
                   duration-300
                   ${isActive
                                     ? "bg-black text-white"
-                                    : "text-black/45 hover:bg-black/[0.045] hover:text-black"
+                                    : "text-black/65 hover:bg-black/[0.05] hover:text-black"
                                 }
                 `
                             }
@@ -716,9 +732,7 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                                                                 </p>
                                                             </div>
 
-                                                            <span className="text-xs text-black/20">
-                                                                ↗
-                                                            </span>
+                                                            <ArrowUpRight className="h-3.5 w-3.5 text-black/40" strokeWidth={2} aria-hidden="true" />
                                                         </div>
                                                     )
                                                 )}
@@ -1204,9 +1218,7 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                                         >
                                             {category.CategoryName}
 
-                                            <span className="text-black/20">
-                                                ↗
-                                            </span>
+                                            <ArrowUpRight className="h-4 w-4 text-black/40" strokeWidth={2} aria-hidden="true" />
                                         </NavLink>
                                     ))}
                                 </div>

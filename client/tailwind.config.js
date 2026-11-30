@@ -57,9 +57,9 @@ export default {
 			},
 			colors: {
 				signal: {
-					DEFAULT: '#f04a12',
-					ink: '#b93a0a',
-					wash: '#fff0e9'
+					DEFAULT: '#d2ff3d',
+					ink: '#4f6b00',
+					wash: '#f2fbcf'
 				},
 				primary: {
 					light: '#FAFAF9',
