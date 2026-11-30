@@ -54,6 +54,17 @@
 ::selection { background: var(--signal); color: #000; }
 :focus-visible { outline: 2px solid var(--signal-ink); outline-offset: 3px; }
 .on-dark :focus-visible { outline-color: var(--signal); }
+/* Links on info pages read as a highlighter stroke in volt; on hover the stroke fills the line. */
+.marker-link, .legal-prose a {
+  background: linear-gradient(var(--signal), var(--signal)) 0 100% / 100% 42% no-repeat;
+  transition: background-size 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .marker-link:hover, .legal-prose a:hover { background-size: 100% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marker-link, .legal-prose a { transition: none; }
+}
 html { scrollbar-color: rgb(10 10 10 / 0.35) transparent; scrollbar-width: thin; }
 @layer base {
   :root {

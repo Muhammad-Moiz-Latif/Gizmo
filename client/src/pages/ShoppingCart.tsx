@@ -403,6 +403,13 @@ export const ShoppingCart = () => {
                 Proceed to checkout
                 <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </button>
+
+              <p className="mt-4 text-center text-[13px] text-black/60">
+                Questions about delivery or returns?{" "}
+                <Link to={`${base}/shipping&returns`} className="marker-link font-medium text-black">
+                  Shipping &amp; Returns
+                </Link>
+              </p>
             </aside>
           </div>
         )}

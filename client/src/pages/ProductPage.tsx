@@ -249,7 +249,11 @@ export const ProductPage: React.FC = () => {
             <dl className="mt-6">
               <Fact label="Condition">{device.Condition}</Fact>
               <Fact label="Model">{device.Model}</Fact>
-              <Fact label="Delivery">Fast delivery</Fact>
+              <Fact label="Delivery">
+                <Link to={`${base}/shipping&returns`} className="marker-link">
+                  Fast delivery
+                </Link>
+              </Fact>
               <Fact label="Warranty">1 year warranty</Fact>
               {device.Price > 1000 && <Fact label="Shipping">Free shipping</Fact>}
             </dl>

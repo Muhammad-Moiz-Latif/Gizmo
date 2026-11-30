@@ -17,7 +17,14 @@ interface UserNavbarProps {
   ImageURl: string
 }
 
-type Panel = "categories" | "search" | "wishlist" | "profile" | null
+type Panel = "categories" | "help" | "search" | "wishlist" | "profile" | null
+
+// Support pages live under one Help menu so the bar stays short. Legal pages stay in the footer.
+const helpLinks = [
+  { to: "faq", label: "FAQ", note: "Quick answers" },
+  { to: "shipping&returns", label: "Shipping & Returns", note: "Delivery, refunds, exchanges" },
+  { to: "contactus", label: "Contact", note: "Talk to a real person" },
+]
 
 interface CategoryItem {
   CategoryId: string
@@ -131,6 +138,8 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
       isActive ? "bg-black text-white" : "text-black/65 [@media(hover:hover)]:hover:bg-black/[0.06] [@media(hover:hover)]:hover:text-black"
     }`
 
+  const helpActive = /\/(faq|contactus|shipping(&|%26)returns)\/?$/i.test(pathname)
+
   const rowClass =
     "group flex items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-[15px] font-medium text-black/80 transition-[background-color,color] duration-150 ease-out-strong [@media(hover:hover)]:hover:bg-black [@media(hover:hover)]:hover:text-white"
 
@@ -230,6 +239,48 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
               <NavLink to={`${base}/aboutus`} className={linkClass} onClick={closeAll}>
                 About
               </NavLink>
+
+              <div className="relative" {...hoverProps("help")}>
+                <button
+                  type="button"
+                  aria-expanded={panel === "help"}
+                  aria-haspopup="true"
+                  onClick={() => (canHover ? setPanel("help") : toggle("help"))}
+                  className={`flex h-10 items-center gap-1.5 rounded-full pl-4 pr-3 text-[11px] font-semibold uppercase tracking-[0.16em] transition-[background-color,color] duration-150 ease-out-strong ${
+                    helpActive ? "bg-black text-white" : panel === "help" ? "bg-black/[0.06] text-black" : "text-black/65"
+                  }`}
+                >
+                  Help
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ease-out-strong ${panel === "help" ? "rotate-180" : ""}`}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {panel === "help" && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+                      className={`${panelClass} left-1/2 w-72 -translate-x-1/2`}
+                    >
+                      <p className="px-2.5 pb-1.5 pt-1.5 text-sm text-black/60">Help and support</p>
+                      {helpLinks.map((link) => (
+                        <Link key={link.to} to={`${base}/${link.to}`} onClick={closeAll} className={rowClass}>
+                          <span className="min-w-0">
+                            <span className="block font-semibold">{link.label}</span>
+                            <span className="block text-[13px] opacity-60">{link.note}</span>
+                          </span>
+                          <ArrowUpRight className="h-4 w-4 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-70" strokeWidth={2} aria-hidden="true" />
+                        </Link>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
 
             {/* actions */}
@@ -420,6 +471,17 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                 <NavLink to={`${base}/aboutus`} onClick={closeAll} className={({ isActive }) => `${rowClass} mt-2 text-base ${isActive ? "bg-black text-white" : ""}`}>
                   About us
                 </NavLink>
+                <p className="px-2.5 pb-1 pt-4 text-sm text-black/60">Help</p>
+                {helpLinks.map((link) => (
+                  <NavLink
+                    key={link.to}
+                    to={`${base}/${link.to}`}
+                    onClick={closeAll}
+                    className={({ isActive }) => `${rowClass} ${isActive ? "bg-black text-white" : ""}`}
+                  >
+                    {link.label}
+                  </NavLink>
+                ))}
               </motion.div>
             )}
           </AnimatePresence>
