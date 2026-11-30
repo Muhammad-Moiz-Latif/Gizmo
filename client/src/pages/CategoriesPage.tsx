@@ -1,7 +1,6 @@
-import axios from "axios";
+import { api } from "@/utils/api";
 import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import toast from "react-hot-toast";
 
 interface Category {
   CategoryId: string;
@@ -42,7 +41,7 @@ export default function CategoriesPage() {
     const fetchCategories = async () => {
       try {
         setIsLoading(true);
-        const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/getCategory`);
+        const response = await api.get(`/AdminDashboard/getCategory`);
         if (response?.data) {
           setCategories(response.data);
         }
@@ -69,7 +68,7 @@ export default function CategoriesPage() {
     images.forEach((image) => formData.append("images", image));
 
     try {
-      const response = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/AddCategory`, formData, {
+      const response = await api.post(`/AdminDashboard/AddCategory`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       if (response?.data) {
@@ -90,7 +89,7 @@ export default function CategoriesPage() {
     if (!confirm("Are you sure you want to delete this category?")) return;
 
     try {
-      await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/DeleteCategory/${categoryId}`);
+      await api.post(`/AdminDashboard/DeleteCategory/${categoryId}`);
       setCategories((prevCategories) =>
         prevCategories.filter((category) => category.CategoryId !== categoryId)
       );

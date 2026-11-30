@@ -1,9 +1,9 @@
-import axios from 'axios';
+import { api } from '../utils/api';
 import React, { useEffect, useState } from 'react';
 import { Skeleton } from '../components/Skeleton';
 
 const AdminLandingPage: React.FC = () => {
-    const [data, setData] = useState({ Users: [], Devices: [], Orders: [], totalPrice: 0 });
+    const [data, setData] = useState<{ userCount: number; deviceCount: number; orderCount: number; totalPrice: number; recentUsers: { id: string; username: string }[] }>({ userCount: 0, deviceCount: 0, orderCount: 0, totalPrice: 0, recentUsers: [] });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -11,16 +11,10 @@ const AdminLandingPage: React.FC = () => {
         async function getData() {
             try {
                 setLoading(true);
-                const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/getData`);
-                console.log(response.data);
+                const response = await api.get('/AdminDashboard/getData');
                 if (response.status === 200 && response.data) {
-                    const { Users, Devices, Orders, totalPrice } = response.data;
-                    setData({
-                        Users,
-                        Devices,
-                        Orders,
-                        totalPrice
-                    });
+                    const { userCount, deviceCount, orderCount, totalPrice, recentUsers } = response.data;
+                    setData({ userCount, deviceCount, orderCount, totalPrice, recentUsers: recentUsers ?? [] });
                 }
             } catch (err) {
                 setError('Failed to fetch data. Please try again later.');
@@ -32,9 +26,9 @@ const AdminLandingPage: React.FC = () => {
     }, []);
 
     const stats = [
-        { label: 'Total Users', value: (Array.isArray(data.Users) ? data.Users : []).length, icon: '👥' },
-        { label: 'Total Products', value: (Array.isArray(data.Devices) ? data.Devices : []).length, icon: '📦' },
-        { label: 'Total Orders', value: (Array.isArray(data.Orders) ? data.Orders : []).length, icon: '🛒' },
+        { label: 'Total Users', value: data.userCount, icon: '👥' },
+        { label: 'Total Products', value: data.deviceCount, icon: '📦' },
+        { label: 'Total Orders', value: data.orderCount, icon: '🛒' },
         { label: 'Total Revenue', value: `$${(typeof data.totalPrice === 'number' ? data.totalPrice : 0).toFixed(2)}`, icon: '💰' },
     ];
 
@@ -74,14 +68,14 @@ const AdminLandingPage: React.FC = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {(Array.isArray(data.Users) ? data.Users : []).slice(0, 3).map((order: any, index) => (
+                            {data.recentUsers.map((order, index) => (
                                 <tr key={order.id} className={index % 2 === 0 ? '' : 'bg-gray-50'}>
                                     <td className="py-3 px-4">Order placed</td>
                                     <td className="py-3 px-4">{order.username || 'Unknown User'}</td>
                                     <td className="py-3 px-4">{order.id}</td>
                                 </tr>
                             ))}
-                            {(Array.isArray(data.Orders) ? data.Orders : []).length === 0 && (
+                            {data.orderCount === 0 && (
                                 <tr>
                                     <td colSpan={3} className="py-3 px-4 text-center">No recent activity</td>
                                 </tr>

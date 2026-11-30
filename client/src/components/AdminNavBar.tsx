@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import img from '../assets/ghost.jpg';
+import img from '../assets/ghost.webp';
 import { FaSearch, FaBell, FaChevronDown } from 'react-icons/fa';
-import axios from 'axios';
+import { api } from "@/utils/api";
 import { useNavigate } from 'react-router-dom';
 
 export const AdminNavBar: React.FC = () => {
@@ -11,8 +11,7 @@ export const AdminNavBar: React.FC = () => {
   const toggleDropdown = () => setIsDropdownOpen(!isDropdownOpen);
 
   async function handleClick(){
-    const response = await axios(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminLogout`,{withCredentials:true});
-    console.log(response.data);
+    await api(`/AdminLogout`,{withCredentials:true});
     navigate('/AdminLogin');
   }
 

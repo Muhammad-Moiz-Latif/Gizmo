@@ -1,5 +1,4 @@
 /** @type {import('tailwindcss').Config} */
-import { animations, keyframes } from 'framer-motion'
 import defaultTheme from 'tailwindcss/defaultTheme'
 
 export default {

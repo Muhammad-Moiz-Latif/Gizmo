@@ -11,13 +11,13 @@ import {
 } from "lucide-react";
 
 // Replace with your actual asset imports
-import wallpaper1 from "../assets/pexels-danbuilds-633409.jfif";
-import wallpaper2 from "../assets/pexels-pixabay-265125.jpg";
-import wallpaper3 from "../assets/pexels-tima-miroshnichenko-6914034.jfif";
-import person1 from "../assets/ceo.jpg";
-import person2 from "../assets/writing-down-plan.jpg";
-import person3 from "../assets/young-japanese-influencer-recording-vlog.jpg";
-import person4 from "../assets/eastern-woman.jpg";
+import wallpaper1 from "../assets/pexels-danbuilds-633409.webp";
+import wallpaper2 from "../assets/pexels-pixabay-265125.webp";
+import wallpaper3 from "../assets/pexels-tima-miroshnichenko-6914034.webp";
+import person1 from "../assets/ceo.webp";
+import person2 from "../assets/writing-down-plan.webp";
+import person3 from "../assets/young-japanese-influencer-recording-vlog.webp";
+import person4 from "../assets/eastern-woman.webp";
 
 export const AboutUs = () => {
     const [isVisible, setIsVisible] = useState(false);
@@ -269,7 +269,7 @@ export const AboutUs = () => {
                         className="mt-20 md:mt-24"
                     >
                         <div className="relative overflow-hidden rounded-[1.5rem] bg-[#EFEFEC]">
-                            <img
+                            <img loading="lazy" decoding="async"
                                 src={wallpaper2}
                                 alt="Gizmo environment"
                                 className="h-[42vh] w-full object-cover md:h-[55vh]"
@@ -354,7 +354,7 @@ export const AboutUs = () => {
                             className="relative lg:col-span-5"
                         >
                             <div className="overflow-hidden rounded-[1.5rem] bg-[#EFEFEC]">
-                                <img
+                                <img loading="lazy" decoding="async"
                                     src={wallpaper3}
                                     alt="Technology in context"
                                     className="aspect-[4/5] w-full object-cover"
@@ -461,7 +461,7 @@ export const AboutUs = () => {
                         {team.map((member) => (
                             <motion.div key={member.name} variants={fadeUp} className="group">
                                 <div className="mb-5 overflow-hidden rounded-2xl bg-[#F7F7F5]">
-                                    <img
+                                    <img loading="lazy" decoding="async"
                                         src={member.image}
                                         alt={member.name}
                                         className="aspect-[4/5] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"

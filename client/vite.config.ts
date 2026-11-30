@@ -10,13 +10,20 @@ export default defineConfig({
     },
   },
   server: {
-    watch: {
-      usePolling: true,
-    },
     strictPort: true,
     host: true,
   },
   build: {
-    outDir: "dist", // 👈 Places the build files outside "client"
+    outDir: "dist",
+    rollupOptions: {
+      output: {
+        // Stable vendor chunks cache across deploys and keep the app chunk small.
+        manualChunks: {
+          react: ["react", "react-dom", "react-router-dom"],
+          motion: ["framer-motion"],
+          redux: ["@reduxjs/toolkit", "react-redux"],
+        },
+      },
+    },
   },
 });

@@ -15,7 +15,7 @@ import {
   Settings,
 } from "lucide-react"
 import { motion } from "framer-motion"
-import axios from "axios"
+import { api } from "@/utils/api";
 import { NavLink, useNavigate, useParams } from "react-router-dom"
 import toast from "react-hot-toast"
 import { getAvatarUrl, handleAvatarError } from "../utils/avatar"
@@ -61,10 +61,9 @@ export default function UserProfile() {
     async function getData() {
       try {
         setLoading(true)
-        const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}`)
+        const response = await api.get(`/UserDashboard/${UserId}`)
         if (response && response.data) {
           setUserData(response.data.UserInfo);
-          console.log(response.data);
         }
       } catch (error) {
         console.error("Error fetching user data:", error)

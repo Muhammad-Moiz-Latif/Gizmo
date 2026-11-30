@@ -28,47 +28,11 @@ interface TimeLeft {
   seconds: number
 }
 
-export const DealOfTheDay: React.FC = () => {
-
-  /* =====================================================
-     REDUX
-  ===================================================== */
-
-  const devices = useSelector(
-    (state: RootState) => state.device.devices
-  )
-
-  const devicesLoading = useSelector(
-    (state: RootState) => state.device.isLoading
-  )
-
-  const devicesFetched = useSelector(
-    (state: RootState) => state.device.hasFetched
-  )
-
-  const cart = useSelector(
-    (state: RootState) => state.cart.list
-  )
-
-  const localCart = useSelector(
-    (state: RootState) => state.localCart.list
-  )
-
-  const dispatch = useDispatch()
-
-  const { UserId } = useParams()
-
-  const devicesArray = Array.isArray(devices)
-    ? devices
-    : []
-
-  const dealDevice = devicesArray[0]
-
-
-  /* =====================================================
-     COUNTDOWN
-  ===================================================== */
-
+/**
+ * Ticks once a second. Kept in its own component so only these four boxes
+ * re-render each second instead of the whole deal section.
+ */
+const Countdown: React.FC = () => {
   // IMPORTANT:
   // Create the end time ONCE rather than on every render.
 
@@ -126,6 +90,116 @@ export const DealOfTheDay: React.FC = () => {
 
   const formatTime = (time: number) =>
     time.toString().padStart(2, "0")
+
+  return (
+                <div
+                    className="
+                      grid
+                      grid-cols-4
+                      gap-2
+                      sm:max-w-md
+                    "
+                  >
+  
+                    {Object.entries(timeLeft).map(
+                      ([unit, value]) => (
+  
+                        <div
+                          key={unit}
+                          className="
+                            rounded-xl
+                            border
+                            border-white/[0.08]
+                            bg-white/[0.035]
+                            px-2
+                            py-3
+                            text-center
+  
+                            sm:px-4
+                            sm:py-4
+                          "
+                        >
+  
+                          <span
+                            className="
+                              block
+                              font-mono
+                              text-xl
+                              font-medium
+                              tracking-tight
+                              text-white
+  
+                              sm:text-2xl
+                            "
+                          >
+                            {formatTime(value)}
+                          </span>
+  
+  
+                          <span
+                            className="
+                              mt-1
+                              block
+                              text-[8px]
+                              font-semibold
+                              uppercase
+                              tracking-[0.2em]
+                              text-white/25
+                            "
+                          >
+                            {unit}
+                          </span>
+  
+                        </div>
+  
+                      )
+                    )}
+  
+                  </div>
+  )
+}
+
+export const DealOfTheDay: React.FC = () => {
+
+  /* =====================================================
+     REDUX
+  ===================================================== */
+
+  const devices = useSelector(
+    (state: RootState) => state.device.devices
+  )
+
+  const devicesLoading = useSelector(
+    (state: RootState) => state.device.isLoading
+  )
+
+  const devicesFetched = useSelector(
+    (state: RootState) => state.device.hasFetched
+  )
+
+  const cart = useSelector(
+    (state: RootState) => state.cart.list
+  )
+
+  const localCart = useSelector(
+    (state: RootState) => state.localCart.list
+  )
+
+  const dispatch = useDispatch()
+
+  const { UserId } = useParams()
+
+  const devicesArray = Array.isArray(devices)
+    ? devices
+    : []
+
+  const dealDevice = devicesArray[0]
+
+
+  /* =====================================================
+     COUNTDOWN
+  ===================================================== */
+
 
 
   /* =====================================================
@@ -508,7 +582,7 @@ export const DealOfTheDay: React.FC = () => {
 
               {/* Product image */}
 
-              <img
+              <img loading="lazy" decoding="async"
                 src={
                   dealDevice.Images?.length
                     ? dealDevice.Images[0]
@@ -720,70 +794,7 @@ export const DealOfTheDay: React.FC = () => {
                 </div>
 
 
-                <div
-                  className="
-                    grid
-                    grid-cols-4
-                    gap-2
-                    sm:max-w-md
-                  "
-                >
-
-                  {Object.entries(timeLeft).map(
-                    ([unit, value]) => (
-
-                      <div
-                        key={unit}
-                        className="
-                          rounded-xl
-                          border
-                          border-white/[0.08]
-                          bg-white/[0.035]
-                          px-2
-                          py-3
-                          text-center
-
-                          sm:px-4
-                          sm:py-4
-                        "
-                      >
-
-                        <span
-                          className="
-                            block
-                            font-mono
-                            text-xl
-                            font-medium
-                            tracking-tight
-                            text-white
-
-                            sm:text-2xl
-                          "
-                        >
-                          {formatTime(value)}
-                        </span>
-
-
-                        <span
-                          className="
-                            mt-1
-                            block
-                            text-[8px]
-                            font-semibold
-                            uppercase
-                            tracking-[0.2em]
-                            text-white/25
-                          "
-                        >
-                          {unit}
-                        </span>
-
-                      </div>
-
-                    )
-                  )}
-
-                </div>
+                <Countdown />
 
               </div>
 

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import React, { useState } from "react"
 import { useSelector } from "react-redux"
 import type { RootState } from "../state/store"
 import {
@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 import { NavLink } from "react-router-dom"
 import { CategoryCardSkeleton } from "./CategoryCardSkeleton"
+import { useMediaQuery } from "../hooks/useMediaQuery"
 
 export const CategoryCarousel: React.FC = () => {
   const categories = useSelector(
@@ -25,30 +26,13 @@ export const CategoryCarousel: React.FC = () => {
   )
 
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [itemsPerPage, setItemsPerPage] = useState(3)
+  const isSmUp = useMediaQuery("(min-width: 640px)")
+  const isLgUp = useMediaQuery("(min-width: 1024px)")
+  const itemsPerPage = isLgUp ? 3 : isSmUp ? 2 : 1
 
   /* --------------------------------------------- */
   /* Responsive carousel                           */
   /* --------------------------------------------- */
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 640) {
-        setItemsPerPage(1)
-      } else if (window.innerWidth < 1024) {
-        setItemsPerPage(2)
-      } else {
-        setItemsPerPage(3)
-      }
-    }
-
-    handleResize()
-
-    window.addEventListener("resize", handleResize)
-
-    return () =>
-      window.removeEventListener("resize", handleResize)
-  }, [])
 
   const categoriesArray = Array.isArray(categories)
     ? categories
@@ -404,7 +388,7 @@ export const CategoryCarousel: React.FC = () => {
 
                         {/* Image */}
 
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={
                             category.Image ||
                             "/placeholder.svg"

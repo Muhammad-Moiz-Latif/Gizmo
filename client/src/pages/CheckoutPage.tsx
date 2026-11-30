@@ -5,7 +5,7 @@ import { clearCartAsync, updateCartAsync } from "../state/features/cartSlice";
 import { motion, AnimatePresence } from "framer-motion";
 // import { loadStripe } from "@stripe/stripe-js";
 import { useParams } from "react-router-dom";
-import axios from "axios";
+import { api } from "@/utils/api";
 
 export const CheckoutPage: React.FC = () => {
   const { UserId } = useParams();
@@ -44,9 +44,8 @@ export const CheckoutPage: React.FC = () => {
     async function PlaceOrder() {
       // const stripe = await loadStripe("pk_test_51QlxBiRq46mJj6NwaS3TFwq9HbiC1lzMdaNwLP1Le6qRngqtreZkxaEzGEQkaufspjRKNiWvM0h6geJJZTvhf8ds00hjD7d4xT");
       const totalPrice = calculateTotal();
-      const response = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}/PlaceOrder`, { formData, cart, totalPrice });
+      const response = await api.post(`/UserDashboard/${UserId}/PlaceOrder`, { formData, cart, totalPrice });
       if (response) {
-        console.log(response.data);
         setShowPopup(true);
         setFormData({
           name: "",
@@ -145,7 +144,7 @@ export const CheckoutPage: React.FC = () => {
                   whileHover={{ scale: 1.02 }}
                 >
                   <div className="flex items-center">
-                    <img src={device.Images && device.Images.length > 0 ? device.Images[0] : "/placeholder.svg"} alt={device.DeviceName} className="w-16 h-16 object-cover rounded-md mr-4" />
+                    <img loading="lazy" decoding="async" src={device.Images && device.Images.length > 0 ? device.Images[0] : "/placeholder.svg"} alt={device.DeviceName} className="w-16 h-16 object-cover rounded-md mr-4" />
                     <div>
                       <h3 className="font-semibold text-gray-800">{device.DeviceName}</h3>
                       <p className="text-gray-500">${device.Price.toFixed(2)}</p>

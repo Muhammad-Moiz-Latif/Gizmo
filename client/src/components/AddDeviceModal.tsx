@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import { api } from "@/utils/api";
 import { X } from 'lucide-react';
 
 interface AddDeviceModalProps {
@@ -27,7 +27,7 @@ const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ onClose }) => {
     useEffect(() => {
         const getData = async () => {
             try {
-                const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/getCategory`);
+                const response = await api.get(`/AdminDashboard/getCategory`);
                 if (response && response.data) {
                     setCategories(response.data);
                     return response.data;
@@ -74,13 +74,12 @@ const AddDeviceModal: React.FC<AddDeviceModalProps> = ({ onClose }) => {
         }
 
         try {
-            const response = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/AddDevice`, formData, {
+            const response = await api.post(`/AdminDashboard/AddDevice`, formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
                 },
             });
             if(response && response.data){
-                console.log('Response:', response.data);
                 onClose();
                 window.location.reload();
             }

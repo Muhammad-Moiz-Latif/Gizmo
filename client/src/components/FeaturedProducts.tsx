@@ -1,8 +1,9 @@
 "use client"
 
-import React, { useEffect, useMemo, useState } from "react"
-import { useDispatch, useSelector } from "react-redux"
-import type { AppDispatch, RootState } from "../state/store"
+import React, { useMemo, useState } from "react"
+import { useSelector } from "react-redux"
+import { useMediaQuery } from "../hooks/useMediaQuery"
+import type { RootState } from "../state/store"
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -12,33 +13,11 @@ import {
   Sparkles,
   Star,
 } from "lucide-react"
-import {
-  addToWishlistAsync,
-  deleteFromWishListAsync,
-  setWishListAsync,
-} from "../state/features/wishSlice"
-import { useNavigate, useParams } from "react-router-dom"
-import {
-  addToCartAsync,
-  setCartAsync,
-  updateCartAsync,
-} from "../state/features/cartSlice"
-import {
-  addtoLocalStorage,
-  removefromLocalStorage,
-  updateLocalStorage,
-} from "../state/features/localwishSlice"
-import {
-  addCartItemtoLocalStorage,
-  updateLocalCart,
-  updateLocalCartItem,
-} from "../state/features/localcartSlice"
-import toast from "react-hot-toast"
+import { useNavigate } from "react-router-dom"
+import { useCartWishlist } from "../hooks/useCartWishlist"
 import { ProductCardSkeleton } from "./ProductCardSkeleton"
 
 export const FeaturedProducts: React.FC = () => {
-  const { UserId } = useParams()
-  const dispatch = useDispatch<AppDispatch>()
   const navigate = useNavigate()
 
   const allDevices = useSelector(
@@ -53,45 +32,17 @@ export const FeaturedProducts: React.FC = () => {
     (state: RootState) => state.device.hasFetched
   )
 
-  const wishlist = useSelector(
-    (state: RootState) => state.wishList.list
-  )
-
-  const localWishList = useSelector(
-    (state: RootState) => state.localWishList.list
-  )
-
-  const cart = useSelector(
-    (state: RootState) => state.cart.list
-  )
-
-  const localCart = useSelector(
-    (state: RootState) => state.localCart.list
-  )
+  const { isWishlisted, toggleWishlist, addToCart: toggleCart } = useCartWishlist()
 
   const [activeIndex, setActiveIndex] = useState(0)
   const [isAnimating, setIsAnimating] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
+  const isMobile = !useMediaQuery("(min-width: 768px)")
 
   /*
    * ---------------------------------------------------------
    * RESPONSIVE
    * ---------------------------------------------------------
    */
-
-  useEffect(() => {
-    const checkScreenSize = () => {
-      setIsMobile(window.innerWidth < 768)
-    }
-
-    checkScreenSize()
-
-    window.addEventListener("resize", checkScreenSize)
-
-    return () => {
-      window.removeEventListener("resize", checkScreenSize)
-    }
-  }, [])
 
   /*
    * ---------------------------------------------------------
@@ -180,145 +131,6 @@ export const FeaturedProducts: React.FC = () => {
 
     return "/placeholder.svg"
   }
-
-  const isWishlisted = (deviceId: string) => {
-    const activeWishlist =
-      UserId === undefined
-        ? localWishList
-        : wishlist
-
-    return activeWishlist.some(
-      (item) => item === deviceId
-    )
-  }
-
-  /*
-   * ---------------------------------------------------------
-   * WISHLIST
-   * ---------------------------------------------------------
-   */
-
-  const toggleWishlist = (deviceId: string) => {
-    const isInReduxWishlist = wishlist.some(
-      (item) => item === deviceId
-    )
-
-    const isInLocalReduxWishlist =
-      localWishList.some(
-        (item) => item === deviceId
-      )
-
-    if (UserId === undefined) {
-      if (isInLocalReduxWishlist) {
-        //@ts-ignore
-        dispatch(removefromLocalStorage(deviceId))
-        dispatch(updateLocalStorage())
-      } else {
-        //@ts-ignore
-        dispatch(addtoLocalStorage(deviceId))
-        dispatch(updateLocalStorage())
-      }
-    } else {
-      if (isInReduxWishlist) {
-        //@ts-ignore
-        dispatch(
-          deleteFromWishListAsync({
-            productId: deviceId,
-            UserId,
-          })
-        )
-      } else {
-        //@ts-ignore
-        dispatch(
-          addToWishlistAsync({
-            productId: deviceId,
-            UserId,
-          })
-        )
-      }
-    }
-  }
-
-  /*
-   * ---------------------------------------------------------
-   * CART
-   * ---------------------------------------------------------
-   */
-
-  const toggleCart = (deviceId: string) => {
-    if (UserId === undefined) {
-      const cartItem = localCart.find(
-        (item) => item.deviceId === deviceId
-      )
-
-      if (cartItem) {
-        //@ts-ignore
-        dispatch(
-          updateLocalCartItem({
-            deviceId,
-            quantity: cartItem.quantity + 1,
-          })
-        )
-
-        dispatch(updateLocalCart())
-
-        toast.success("Cart updated")
-      } else {
-        //@ts-ignore
-        dispatch(
-          addCartItemtoLocalStorage({
-            deviceId,
-          })
-        )
-
-        dispatch(updateLocalCart())
-
-        toast.success("Item added to Cart")
-      }
-    } else {
-      const cartItem = cart.find(
-        (item) => item.DeviceId === deviceId
-      )
-
-      if (cartItem) {
-        //@ts-ignore
-        dispatch(
-          updateCartAsync({
-            UserId,
-            Quantity: cartItem.Quantity + 1,
-            DeviceId: deviceId,
-          })
-        )
-
-        toast.success("Cart updated")
-      } else {
-        //@ts-ignore
-        dispatch(
-          addToCartAsync({
-            UserId,
-            Quantity: 1,
-            DeviceId: deviceId,
-          })
-        )
-
-        toast.success("Item added to Cart")
-      }
-    }
-  }
-
-  /*
-   * ---------------------------------------------------------
-   * INITIAL DATA
-   * ---------------------------------------------------------
-   */
-
-  useEffect(() => {
-    //@ts-ignore
-    dispatch(setWishListAsync({ UserId }))
-
-    //@ts-ignore
-    dispatch(setCartAsync({ UserId }))
-  }, [dispatch, UserId])
 
   /*
    * ---------------------------------------------------------
@@ -523,7 +335,7 @@ export const FeaturedProducts: React.FC = () => {
                       )}
                     </div>
 
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={getImage(activeDevice)}
                       alt={activeDevice.DeviceName}
                       onError={(event) => {
@@ -739,7 +551,7 @@ export const FeaturedProducts: React.FC = () => {
 
                 {/* Image */}
 
-                <img
+                <img loading="lazy" decoding="async"
                   src={getImage(activeDevice)}
                   alt={activeDevice.DeviceName}
                   onError={(event) => {
@@ -872,7 +684,7 @@ export const FeaturedProducts: React.FC = () => {
 
                       <div className="relative flex w-[48%] items-center justify-center overflow-hidden bg-[#fafaf9]">
 
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={getImage(device)}
                           alt={device.DeviceName}
                           onError={(event) => {

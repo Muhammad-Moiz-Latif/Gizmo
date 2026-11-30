@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction, createAsyncThunk } from "@reduxjs/toolkit";
-import axios from "axios";
+import { api } from "@/utils/api";
 
 interface WishListState {
   list: string[]; // Array of deviceId strings
@@ -14,7 +14,7 @@ const initialState: WishListState = {
 export const setWishListAsync = createAsyncThunk(
   'wishList/update',
   async ({ UserId }: { UserId: string }, { dispatch }) => {
-    const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}/WishList/Get`);
+    const response = await api.get(`/UserDashboard/${UserId}/WishList/Get`);
     if (response && response.data) {
       dispatch(setWishList(response.data.User));
     }
@@ -24,7 +24,7 @@ export const setWishListAsync = createAsyncThunk(
 export const addToWishlistAsync = createAsyncThunk(
   'wishList/addToWishlist',
   async ({ productId, UserId }: { productId: string, UserId: String }, { dispatch }) => {
-    const response = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}/WishList/Add`, { productId }); // API to add product cart
+    const response = await api.post(`/UserDashboard/${UserId}/WishList/Add`, { productId }); // API to add product cart
     if (response && response.data) {
       dispatch(addToWishList(productId)); // Add product with initial quantity of 1
     }
@@ -35,9 +35,8 @@ export const deleteFromWishListAsync = createAsyncThunk(
   'wishlist/deleteFromWishList',
   async ({ productId, UserId }: { productId: string, UserId: string }, { dispatch }) => {
 
-    const response = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}/WishList/Delete`, { productId }); // API to add product cart
+    const response = await api.post(`/UserDashboard/${UserId}/WishList/Delete`, { productId }); // API to add product cart
     if (response && response.data) {
-      console.log(response.data)
       dispatch(removeFromWishList(productId));
     }
   }

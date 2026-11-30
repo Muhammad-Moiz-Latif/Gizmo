@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { format } from "date-fns"
 import { useNavigate, useParams } from "react-router-dom"
-import axios from "axios"
+import { api, withRetry } from "@/utils/api";
 import { jsPDF } from "jspdf"
 import { useDispatch } from "react-redux"
 import { motion } from "framer-motion"
@@ -25,7 +25,8 @@ export const SuccessTransaction = () => {
     async function getData() {
       try {
         setIsLoading(true)
-        const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/transactionData/${SessionId}`)
+        // Stripe can redirect here a moment before its webhook has stored the transaction.
+        const response = await withRetry(() => api.get(`/transactionData/${SessionId}`), { attempts: 4, baseDelayMs: 1500 })
         setPrice(response.data.data.price)
         setrefNo(response.data.data.TransactionId.substring(0, 8))
         setCreated(format(new Date(response.data.data.createdAt), "dd/MM/yyyy, HH:mm:ss"))
