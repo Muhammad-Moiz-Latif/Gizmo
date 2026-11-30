@@ -1,32 +1,45 @@
-import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom"
-import { Login } from "./Layouts/Login"
-import { UserDashboard } from "./Layouts/UserDashboard"
-import { AdminDashboard } from "./Layouts/AdminDashboard"
-import { AdminDevices } from "./pages/AdminDevices"
-import { AllUsers } from "./pages/AllUsers"
-import ApprovalsPage from "./pages/ApprovalPage"
-import CategoriesPage from "./pages/CategoriesPage"
-import { DeviceDetails } from "./pages/AdminDevicePage"
-import { EditDevice } from "./pages/EditDevice"
+import type { ComponentType } from "react"
+import { createBrowserRouter, Navigate, RouteObject, RouterProvider } from "react-router-dom"
 import { Provider } from "react-redux"
-import { store } from "./state/store"
-import { ProductsPage } from "./pages/ProductsPage"
-import { LandingPage } from "./pages/LandingPage"
-import { ProductPage } from "./pages/ProductPage"
-import { CheckoutPage } from "./pages/CheckoutPage"
-import AdminLandingPage from "./pages/AdminLandingPage"
-import { SuccessTransaction } from "./components/SuccessTransaction"
-import { AboutUs } from "./pages/AboutUs"
-import { FAQ } from "./pages/FAQ"
-import { Shipping } from "./pages/Shipping&Returns"
-import TermsConditions from "./pages/Terms&Conditions"
-import PrivacyPolicy from "./pages/Privacypolicy"
-import ContactUs from "./pages/ContactUs"
-import UserProfile from "./pages/Profile"
-import ShoppingCart from "./pages/ShoppingCart"
 import { Toaster } from "react-hot-toast"
-import { WishlistPage } from "./pages/Wishlist"
+import { store } from "./state/store"
 
+// Always needed for the first paint of the storefront, so these stay in the main bundle.
+import { UserDashboard } from "./Layouts/UserDashboard"
+import { LandingPage } from "./pages/LandingPage"
+
+// Everything else is loaded on demand, one chunk per route. Shoppers never download
+// the admin dashboard, and the long static pages only load when they are opened.
+const PageFallback = () => <div className="min-h-screen bg-[#f7f7f5]" />
+
+const hydrateFallbackElement = <PageFallback />
+
+/** Builds a route that loads its component the first time it is visited. */
+const lazyRoute = (
+  path: string,
+  load: () => Promise<Record<string, unknown>>,
+  exportName: string = "default"
+): RouteObject => ({
+  path,
+  lazy: async () => ({ Component: (await load())[exportName] as ComponentType }),
+})
+
+// The storefront lives at both /dashboard (guest) and /dashboard/:UserId (signed in);
+// both share this set of child routes.
+const storefrontChildren = (): RouteObject[] => [
+  { index: true, element: <LandingPage /> },
+  lazyRoute("Category/:CategoryId", () => import("./pages/ProductsPage"), "ProductsPage"),
+  lazyRoute("Device/:DeviceId", () => import("./pages/ProductPage"), "ProductPage"),
+  lazyRoute("aboutus", () => import("./pages/AboutUs"), "AboutUs"),
+  lazyRoute("faq", () => import("./pages/FAQ"), "FAQ"),
+  lazyRoute("shipping&returns", () => import("./pages/Shipping&Returns"), "Shipping"),
+  lazyRoute("terms&conditions", () => import("./pages/Terms&Conditions")),
+  lazyRoute("privacypolicy", () => import("./pages/Privacypolicy")),
+  lazyRoute("contactus", () => import("./pages/ContactUs")),
+  lazyRoute("cart", () => import("./pages/ShoppingCart")),
+  lazyRoute("checkout", () => import("./pages/CheckoutPage"), "CheckoutPage"),
+  lazyRoute("wishlist", () => import("./pages/Wishlist"), "WishlistPage"),
+]
 
 const router = createBrowserRouter([
   {
@@ -36,156 +49,38 @@ const router = createBrowserRouter([
   {
     path: '/dashboard',
     element: <UserDashboard />,
-    children: [
-      {
-        index: true,
-        element: <LandingPage />
-      },
-      {
-        path: 'Category/:CategoryId',
-        element: <ProductsPage />
-      },
-      {
-        path: 'Device/:DeviceId',
-        element: <ProductPage />
-      },
-      {
-        path: 'aboutus',
-        element: <AboutUs />
-      },
-      {
-        path: 'faq',
-        element: <FAQ />
-      },
-      {
-        path: "shipping&returns",
-        element: <Shipping />
-      },
-      {
-        path: "terms&conditions",
-        element: <TermsConditions />
-      },
-      {
-        path: "privacypolicy",
-        element: <PrivacyPolicy />
-      },
-      {
-        path: "contactus",
-        element: <ContactUs />
-      },
-      {
-        path: 'cart',
-        element: <ShoppingCart />
-      },
-      {
-        path: "checkout",
-        element: <CheckoutPage />
-      },
-      {
-        path:"wishlist",
-        element:<WishlistPage/>
-      }
-
-    ]
+    hydrateFallbackElement,
+    children: storefrontChildren(),
   },
   {
-    path: "Login", element: <Login />
+    ...lazyRoute("Login", () => import("./Layouts/Login"), "Login"),
+    hydrateFallbackElement,
   },
   {
-    path: "success/:UserId/:SessionId", element: <SuccessTransaction />
+    ...lazyRoute("success/:UserId/:SessionId", () => import("./components/SuccessTransaction"), "SuccessTransaction"),
+    hydrateFallbackElement,
   },
   {
     path: 'dashboard/:UserId',
     element: <UserDashboard />,
+    hydrateFallbackElement,
     children: [
-      {
-        index: true,
-        element: <LandingPage />
-      },
-      {
-        path: 'Category/:CategoryId',
-        element: <ProductsPage />
-      },
-      {
-        path: 'Device/:DeviceId',
-        element: <ProductPage />
-      },
-      {
-        path: 'aboutus',
-        element: <AboutUs />
-      },
-      {
-        path: 'faq',
-        element: <FAQ />
-      },
-      {
-        path: "shipping&returns",
-        element: <Shipping />
-      },
-      {
-        path: "terms&conditions",
-        element: <TermsConditions />
-      },
-      {
-        path: "privacypolicy",
-        element: <PrivacyPolicy />
-      },
-      {
-        path: 'contactus',
-        element: <ContactUs />
-      },
-      {
-        path: 'profile',
-        element: <UserProfile />
-      },
-      {
-        path: 'cart',
-        element: <ShoppingCart />
-      },
-      {
-        path: "checkout",
-        element: <CheckoutPage />
-      },
-      {
-        path:"wishlist",
-        element:<WishlistPage/>
-
-      }
-    ]
+      ...storefrontChildren(),
+      lazyRoute("profile", () => import("./pages/Profile")),
+    ],
   },
   {
     path: 'admindashboard',
-    element: <AdminDashboard />,
+    lazy: async () => ({ Component: (await import("./Layouts/AdminDashboard")).AdminDashboard }),
+    hydrateFallbackElement,
     children: [
-      {
-        index: true,
-        element: <AdminLandingPage />
-      },
-
-      {
-        path: 'devices',
-        element: <AdminDevices />,
-      },
-      {
-        path: 'devices/:id',
-        element: <DeviceDetails />
-      },
-      {
-        path: 'devices/editdevice/:id',
-        element: <EditDevice />
-      },
-      {
-        path: 'users',
-        element: <AllUsers />
-      },
-      {
-        path: 'approvals',
-        element: <ApprovalsPage />
-      },
-      {
-        path: 'categories',
-        element: <CategoriesPage />
-      },
+      { index: true, lazy: async () => ({ Component: (await import("./pages/AdminLandingPage")).default }) },
+      lazyRoute("devices", () => import("./pages/AdminDevices"), "AdminDevices"),
+      lazyRoute("devices/:id", () => import("./pages/AdminDevicePage"), "DeviceDetails"),
+      lazyRoute("devices/editdevice/:id", () => import("./pages/EditDevice"), "EditDevice"),
+      lazyRoute("users", () => import("./pages/AllUsers"), "AllUsers"),
+      lazyRoute("approvals", () => import("./pages/ApprovalPage")),
+      lazyRoute("categories", () => import("./pages/CategoriesPage")),
     ]
   }
 

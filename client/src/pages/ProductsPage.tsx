@@ -1,24 +1,19 @@
 "use client"
 
+import { optimizeImage } from "@/utils/image"
+import { useCartWishlist } from "@/hooks/useCartWishlist"
 import type React from "react"
 import { useState } from "react"
-import { useDispatch, useSelector } from "react-redux"
-import type { AppDispatch } from "../state/store"
+import { useSelector } from "react-redux"
 import type { RootState } from "../state/store"
 import { useParams, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
 import { Heart, ShoppingBag, ChevronLeft, ChevronRight } from "lucide-react"
-import { addToWishlistAsync, deleteFromWishListAsync } from "../state/features/wishSlice"
-import bg from "../assets/fabian-albert-wJ_clVY0K-A-unsplash.jpg"
-import { addToCartAsync, updateCartAsync } from "../state/features/cartSlice"
-import toast from "react-hot-toast"
-import { updateLocalCart, addCartItemtoLocalStorage, updateLocalCartItem } from "@/state/features/localcartSlice"
-import { updateLocalStorage, addtoLocalStorage, removefromLocalStorage } from "@/state/features/localwishSlice"
+import bg from "../assets/fabian-albert-wJ_clVY0K-A-unsplash.webp"
 import { ProductCardSkeleton } from "../components/ProductCardSkeleton"
 
 export const ProductsPage: React.FC = () => {
   const { CategoryId, UserId } = useParams()
-  const dispatch = useDispatch<AppDispatch>()
   const navigate = useNavigate()
 
   // Redux state for devices and categories
@@ -26,10 +21,7 @@ export const ProductsPage: React.FC = () => {
   const devicesLoading = useSelector((state: RootState) => state.device.isLoading)
   const devicesFetched = useSelector((state: RootState) => state.device.hasFetched)
   const categories = useSelector((state: RootState) => state.category.categories)
-  const wishlist = useSelector((state: RootState) => state.wishList.list)
-  const localWishList = useSelector((state: RootState) => state.localWishList.list)
-  const cart = useSelector((state: RootState) => state.cart.list)
-  const localCart = useSelector((state: RootState) => state.localCart.list)
+  const { isWishlisted, toggleWishlist, addToCart } = useCartWishlist()
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1)
@@ -55,58 +47,6 @@ export const ProductsPage: React.FC = () => {
   const goToPage = (page: number) => {
     window.scrollTo({ top: 0, behavior: "smooth" })
     setTimeout(() => setCurrentPage(page), 150)
-  }
-
-  const toggleWishlist = (deviceId: string) => {
-    const isInReduxWishlist = wishlist.some((item) => item === deviceId)
-    const isInLocalReduxWishlist = localWishList.some((item) => item === deviceId)
-    if (UserId == undefined) {
-      if (isInLocalReduxWishlist) {
-        //@ts-ignore
-        dispatch(removefromLocalStorage(deviceId))
-        dispatch(updateLocalStorage())
-      } else {
-        //@ts-ignore
-        dispatch(addtoLocalStorage(deviceId))
-        dispatch(updateLocalStorage())
-      }
-    } else {
-      if (isInReduxWishlist) {
-        //@ts-ignore
-        dispatch(deleteFromWishListAsync({ productId: deviceId, UserId }))
-      } else {
-        //@ts-ignore
-        dispatch(addToWishlistAsync({ productId: deviceId, UserId }))
-      }
-    }
-  }
-
-  const toggleCart = (deviceId: string) => {
-    if (UserId == undefined) {
-      const cartItem = localCart.find((item) => item.deviceId === deviceId)
-      if (cartItem) {
-        //@ts-ignore
-        dispatch(updateLocalCartItem({ deviceId: deviceId, quantity: cartItem.quantity }))
-        dispatch(updateLocalCart())
-        toast.success("Cart updated")
-      } else {
-        //@ts-ignore
-        dispatch(addCartItemtoLocalStorage({ deviceId: deviceId }))
-        dispatch(updateLocalCart())
-        toast.success("Item added to cart")
-      }
-    } else {
-      const cartItem = cart.find((item) => item.DeviceId === deviceId)
-      if (cartItem) {
-        //@ts-ignore
-        dispatch(updateCartAsync({ UserId, Quantity: cartItem.Quantity + 1, DeviceId: deviceId }))
-        toast.success("Cart updated")
-      } else {
-        //@ts-ignore
-        dispatch(addToCartAsync({ UserId, Quantity: 1, DeviceId: deviceId }))
-        toast.success("Item added to cart")
-      }
-    }
   }
 
   const categoriesArray = Array.isArray(categories) ? categories : []
@@ -202,9 +142,7 @@ export const ProductsPage: React.FC = () => {
               {filteredDevices
                 .slice((currentPage - 1) * devicesPerPage, currentPage * devicesPerPage)
                 .map((device: any, index: number) => {
-                  const wishlisted = (UserId == undefined ? localWishList : wishlist).some(
-                    (item) => item === device.DeviceId
-                  )
+                  const wishlisted = isWishlisted(device.DeviceId)
 
                   return (
                     <motion.div
@@ -224,8 +162,8 @@ export const ProductsPage: React.FC = () => {
                             : navigate(`/dashboard/${UserId}/Device/${device.DeviceId}`)
                         }
                       >
-                        <img
-                          src={device.Images[0] || "/placeholder.svg"}
+                        <img loading="lazy" decoding="async"
+                          src={optimizeImage(device.Images[0], 600) || "/placeholder.svg"}
                           alt={device.DeviceName}
                           className="h-full w-full object-contain p-6 transition-transform duration-700 ease-out group-hover:scale-105"
                         />
@@ -264,7 +202,7 @@ export const ProductsPage: React.FC = () => {
                           aria-label="Add to cart"
                           onClick={(e) => {
                             e.stopPropagation()
-                            toggleCart(device.DeviceId)
+                            addToCart(device.DeviceId)
                           }}
                         >
                           <ShoppingBag className="h-3.5 w-3.5" />

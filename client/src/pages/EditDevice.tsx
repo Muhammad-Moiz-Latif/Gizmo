@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import { api } from "@/utils/api";
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, X, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 
@@ -29,7 +29,7 @@ export const EditDevice: React.FC = () => {
         const fetchDeviceDetails = async () => {
             try {
                 setIsLoading(true);
-                const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/GetDevice/${id}`);
+                const response = await api.get(`/AdminDashboard/GetDevice/${id}`);
                 const { fixedDevices, categories } = response.data;
                 setDevice({
                     DeviceId: fixedDevices.DeviceId,
@@ -91,7 +91,7 @@ export const EditDevice: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/UpdateDevice/${id}`, device);
+            await api.post(`/AdminDashboard/UpdateDevice/${id}`, device);
             navigate('/AdminDashboard/Devices');
         } catch (error) {
             console.error('Error updating device:', error);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { AppDispatch, RootState } from "../state/store";
 import { NavLink, useNavigate, useParams } from "react-router-dom";
@@ -15,7 +15,6 @@ import {
 import {
     clearCartAsync,
     RemoveFromCartAsync,
-    setCartAsync,
     updateCartAsync,
 } from "../state/features/cartSlice";
 import {
@@ -25,7 +24,7 @@ import {
     updateLocalCartItem,
 } from "../state/features/localcartSlice";
 import { loadStripe } from "@stripe/stripe-js";
-import axios from "axios";
+import { api } from "@/utils/api";
 import toast from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -40,45 +39,22 @@ export const CartDropDown: React.FC = () => {
     const localCart = useSelector((state: RootState) => state.localCart.list);
     const Devices = useSelector((state: RootState) => state.device.devices);
 
-    const DevicesArray = Array.isArray(Devices) ? Devices : [];
+    // Join cart lines to devices through a Map (O(n + m)) and only when the inputs change,
+    // instead of a nested find() on every render.
+    const devicesInCart = useMemo(() => {
+        const devicesById = new Map<string, any>(
+            (Array.isArray(Devices) ? Devices : []).map((device: any) => [device.DeviceId, device])
+        );
+        const lines: { deviceId: string; quantity: number }[] =
+            UserId === undefined
+                ? localCart.map((item) => ({ deviceId: item.deviceId, quantity: item.quantity }))
+                : Cart.map((item) => ({ deviceId: item.DeviceId, quantity: item.Quantity }));
 
-    let devicesInCart: any[] = [];
-
-    if (UserId === undefined) {
-        if (localCart.length > 0) {
-            devicesInCart = localCart
-                .map((cartItem) => {
-                    const device = DevicesArray.find(
-                        (device) => device.DeviceId === cartItem.deviceId
-                    );
-
-                    return device
-                        ? {
-                            ...device,
-                            quantity: cartItem.quantity,
-                        }
-                        : null;
-                })
-                .filter(Boolean);
-        }
-    } else {
-        if (Cart.length > 0) {
-            devicesInCart = Cart
-                .map((cartItem) => {
-                    const device = DevicesArray.find(
-                        (device) => device.DeviceId === cartItem.DeviceId
-                    );
-
-                    return device
-                        ? {
-                            ...device,
-                            quantity: cartItem.Quantity,
-                        }
-                        : null;
-                })
-                .filter(Boolean);
-        }
-    }
+        return lines.flatMap(({ deviceId, quantity }) => {
+            const device = devicesById.get(deviceId);
+            return device ? [{ ...device, quantity }] : [];
+        });
+    }, [Devices, Cart, localCart, UserId]);
 
     const totalPrice = devicesInCart.reduce(
         (total, item) =>
@@ -94,11 +70,6 @@ export const CartDropDown: React.FC = () => {
     useEffect(() => {
         setIsOpen(true);
     }, []);
-
-    useEffect(() => {
-        //@ts-ignore
-        dispatch(setCartAsync(UserId));
-    }, [Cart, dispatch, UserId]);
 
     const handleClose = useCallback(() => {
         setIsOpen(false);
@@ -218,8 +189,7 @@ export const CartDropDown: React.FC = () => {
         try {
             toast.success("Proceeding to checkout...");
 
-            const response = await axios.post(
-                `${import.meta.env.VITE_PUBLIC_API_URL}/dashboard/${UserId}/create-checkout-session`,
+            const response = await api.post(`/dashboard/${UserId}/create-checkout-session`,
                 payDevices
             );
 
@@ -452,7 +422,7 @@ export const CartDropDown: React.FC = () => {
                                                         overflow-hidden
                                                     ">
 
-                                                        <img
+                                                        <img loading="lazy" decoding="async"
                                                             src={
                                                                 item.Images &&
                                                                     item.Images.length >

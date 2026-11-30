@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
+import { api } from "@/utils/api";
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Edit, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -26,10 +26,8 @@ export const DeviceDetails = () => {
         const fetchDeviceDetails = async () => {
             try {
                 setIsLoading(true);
-                console.log(id);
-                const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/GetDevice/${id}`);
+                const response = await api.get(`/AdminDashboard/GetDevice/${id}`);
                 const { fixedDevices, categories } = response.data;
-                console.log(fixedDevices, categories);
                 setDevice({
                     DeviceId: fixedDevices.DeviceId,
                     DeviceName: fixedDevices.DeviceName,

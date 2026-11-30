@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { api } from "@/utils/api";
 
 
 const adminLoginSchema = z.object({
@@ -36,13 +36,12 @@ export function AdminLogin() {
     //   navigate('/AdminDashboard');
     // }
     try {
-      const response  = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminLogin`,{
+      const response  = await api.post(`/AdminLogin`,{
         password:data.password
       },{
         withCredentials:true
       });
       if(response.data){
-        console.log(response.data);
         navigate('AdminDashboard');
       }
     } catch (error) {

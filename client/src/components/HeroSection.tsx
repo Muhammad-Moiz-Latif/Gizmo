@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import HeadPhone from "../assets/HeadPhones.png";
+import HeadPhone from "../assets/HeadPhones.webp";
 import { NavLink, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { RootState } from "../state/store";

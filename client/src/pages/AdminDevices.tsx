@@ -1,6 +1,6 @@
 import { PlusIcon, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import axios from 'axios'
+import { api } from "@/utils/api";
 import AddDeviceModal from '../components/AddDeviceModal'
 import DeleteConfirmationModal from '../components/DeleteConfirmationModal'
 import { Outlet, useNavigate } from 'react-router-dom'
@@ -30,7 +30,7 @@ export const AdminDevices = () => {
         async function getDevices() {
             try {
                 setIsLoading(true)
-                const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/GetDevices`)
+                const response = await api.get(`/AdminDashboard/GetDevices`)
                 if (response && response.data) {
                     const { fixedDevices, categories } = response.data
 
@@ -72,7 +72,7 @@ export const AdminDevices = () => {
     const handleDeleteConfirm = async () => {
         if (deviceToDelete) {
             try {
-                await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/DeleteDevice/${deviceToDelete.DeviceId}`);
+                await api.post(`/AdminDashboard/DeleteDevice/${deviceToDelete.DeviceId}`);
                 setDevices(devices.filter((d) => d.DeviceId !== deviceToDelete.DeviceId));
             } catch (error) {
                 console.error('Error deleting device:', error);

@@ -5,7 +5,7 @@ import * as z from "zod";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { ArrowUpRight } from "lucide-react";
 import googleicon from "../assets/google.png";
-import axios from "axios";
+import { api } from "@/utils/api";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
 
@@ -58,7 +58,7 @@ export function UserSignup({ toggleForm }: UserSignupProps) {
   const onSubmit = async (data: SignupFormData) => {
     setIsSubmitting(true);
     try {
-      const response = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/Signup`, data);
+      const response = await api.post(`/Signup`, data);
       if (response) {
         toast.success("Account created successfully!");
         reset();

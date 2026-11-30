@@ -32,6 +32,8 @@ model Cart {
   user     User   @relation(fields: [userId], references: [id])
 
   @@id([DeviceId, userId])
+
+  @@index([userId])
 }
 
 model Device {
@@ -55,6 +57,8 @@ model Device {
   Condition      String
   SerialNumber   String
   status         Status      @default(PENDING)
+
+  @@index([categoryid])
 }
 
 model Transaction {
@@ -65,6 +69,8 @@ model Transaction {
   createdAt     DateTime      @default(now())
   sessionId     String        @unique
   user          User          @relation(fields: [userId], references: [id])
+
+  @@index([userId])
 }
 
 model Category {
@@ -88,6 +94,8 @@ model Order {
   Device     Device[]
   user       User        @relation(fields: [userId], references: [id])
   items      OrderItem[]
+
+  @@index([userId])
 }
 
 model OrderItem {
@@ -97,6 +105,9 @@ model OrderItem {
   quantity Int
   device   Device @relation(fields: [deviceId], references: [DeviceId])
   order    Order  @relation(fields: [orderId], references: [OrderId])
+
+  @@index([orderId])
+  @@index([deviceId])
 }
 
 model Review {
@@ -110,6 +121,7 @@ model Review {
   user        User     @relation(fields: [userId], references: [id])
 
   @@unique([userId, deviceId])
+  @@index([deviceId])
 }
 
 enum OrderStatus {

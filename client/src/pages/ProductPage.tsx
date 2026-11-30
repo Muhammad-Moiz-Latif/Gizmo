@@ -1,5 +1,6 @@
 "use client"
 
+import { optimizeImage } from "@/utils/image"
 import { useEffect, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
 import type { AppDispatch } from "../state/store"
@@ -200,7 +201,7 @@ export const ProductPage: React.FC = () => {
                     <div>
                         <div className="relative aspect-square overflow-hidden rounded-[2rem] border border-black/[0.06] bg-[#fafaf9]">
                             <img
-                                src={device.Images[currentImageIndex] || "/placeholder.svg"}
+                                src={optimizeImage(device.Images[currentImageIndex], 1000) || "/placeholder.svg"}
                                 alt={device.DeviceName}
                                 className="h-full w-full object-contain p-10 transition-transform duration-700 ease-out hover:scale-105"
                             />
@@ -236,8 +237,8 @@ export const ProductPage: React.FC = () => {
                                         : "border border-black/10 opacity-60 hover:opacity-100"
                                         }`}
                                 >
-                                    <img
-                                        src={img || "/placeholder.svg"}
+                                    <img loading="lazy" decoding="async"
+                                        src={optimizeImage(img, 200) || "/placeholder.svg"}
                                         alt={`${device.DeviceName} thumbnail ${index + 1}`}
                                         className="h-full w-full object-cover"
                                     />

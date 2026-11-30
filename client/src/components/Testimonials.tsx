@@ -126,7 +126,7 @@ export const Testimonials: React.FC = () => {
               >
                 <div className="absolute inset-0 bg-white opacity-0 transition-opacity duration-500 group-hover:opacity-[0.025]" />
 
-                <img
+                <img loading="lazy" decoding="async"
                   src={partner.logo}
                   alt={partner.name}
                   className="

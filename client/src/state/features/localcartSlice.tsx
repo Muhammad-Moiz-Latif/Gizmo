@@ -1,12 +1,11 @@
 import { createSlice } from "@reduxjs/toolkit";
+import type { GuestCartItem } from "../../utils/guestStorage";
 
-interface CartItem {
-    deviceId: string,
-    quantity: number
-}
+// The guest cart is persisted to localStorage by the store subscriber (state/store.tsx).
+// Reducers stay pure.
 
 interface CartState {
-    list: CartItem[];
+    list: GuestCartItem[];
 }
 
 const initialState: CartState = {
@@ -18,39 +17,31 @@ const cartSlice = createSlice({
     initialState,
     reducers: {
         addCartItemtoLocalStorage(state, action) {
-            const CartItem = { deviceId: action.payload.deviceId, quantity: 1 };
-            if (!state.list.includes(CartItem)) {
-                state.list.push(CartItem);
+            const { deviceId } = action.payload;
+            if (!state.list.some((item) => item.deviceId === deviceId)) {
+                state.list.push({ deviceId, quantity: 1 });
             }
         },
 
         removeCartItemfromLocalStorage(state, action) {
-            const CartItem = { deviceId: action.payload.deviceId, quantity: 1 };
-            state.list = state.list.filter((item: any) => item.deviceId != CartItem.deviceId);
+            state.list = state.list.filter((item) => item.deviceId !== action.payload.deviceId);
         },
 
         updateLocalCartItem(state, action) {
-            const CartItem = { deviceId: action.payload.deviceId, quantity: action.payload.quantity };
-            state.list = state.list.map((item) => item.deviceId === CartItem.deviceId ? { ...item, quantity: CartItem.quantity } : item)
+            const { deviceId, quantity } = action.payload;
+            state.list = state.list.map((item) => item.deviceId === deviceId ? { ...item, quantity } : item)
         },
 
         clearLocalCart(state) {
-            localStorage.removeItem('Cart');
             state.list = [];
         },
 
-        syncLocalCart(state) {
-            const localCart = JSON.parse(localStorage.getItem('cart') || "[]");
-            state.list = localCart;
-        },
-
-        updateLocalCart(state) {
-            localStorage.setItem("Cart", JSON.stringify(state.list));
-        }
+        // Kept so existing call sites keep working; saving now happens automatically.
+        updateLocalCart() { },
 
     }
 });
 
-export const { addCartItemtoLocalStorage, removeCartItemfromLocalStorage, clearLocalCart, syncLocalCart, updateLocalCart, updateLocalCartItem } = cartSlice.actions;
+export const { addCartItemtoLocalStorage, removeCartItemfromLocalStorage, clearLocalCart, updateLocalCart, updateLocalCartItem } = cartSlice.actions;
 
 export default cartSlice.reducer;

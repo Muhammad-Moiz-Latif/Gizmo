@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { NavLink, useNavigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -32,7 +32,6 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
 
-    const [filteredProducts, setFilteredProducts] = useState<any[]>([]);
     const [Query, setQuery] = useState("");
 
     const wishList = useSelector(
@@ -171,23 +170,17 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
     /* Product search                                   */
     /* ------------------------------------------------ */
 
-    useEffect(() => {
-        if (Query && Query.trim() !== "") {
-            const devicesArray = Array.isArray(Devices)
-                ? Devices
-                : [];
-
-            setFilteredProducts(
-                devicesArray.filter((product) =>
-                    product.DeviceName
-                        ?.toLowerCase()
-                        .includes(Query.toLowerCase())
-                )
-            );
-        } else {
-            setFilteredProducts([]);
-        }
-    }, [Query, Devices]);
+    // Derived during render (no effect + extra state). The deferred query keeps typing
+    // responsive: the list filter is the low-priority update.
+    const deferredQuery = useDeferredValue(Query);
+    const filteredProducts = useMemo(() => {
+        const q = deferredQuery.trim().toLowerCase();
+        if (!q) return [];
+        const devicesArray = Array.isArray(Devices) ? Devices : [];
+        return devicesArray.filter((product) =>
+            product.DeviceName?.toLowerCase().includes(q)
+        );
+    }, [deferredQuery, Devices]);
 
     /* ------------------------------------------------ */
     /* Close mobile menu                                */
@@ -683,7 +676,7 @@ export const UserNavbar: React.FC<UserNavbarProps> = ({ ImageURl }) => {
                                                                 setQuery("");
                                                             }}
                                                         >
-                                                            <img
+                                                            <img loading="lazy" decoding="async"
                                                                 src={
                                                                     product.Images &&
                                                                         product.Images.length > 0

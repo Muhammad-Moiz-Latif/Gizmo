@@ -1,5 +1,6 @@
 "use client"
 
+import { optimizeImage } from "@/utils/image"
 import type React from "react"
 import { useEffect } from "react"
 import { useDispatch, useSelector } from "react-redux"
@@ -150,8 +151,8 @@ export const WishlistPage: React.FC = () => {
                   className="relative flex h-56 cursor-pointer items-center justify-center overflow-hidden bg-[#fafaf9]"
                   onClick={() => viewProductDetails(device.DeviceId)}
                 >
-                  <img
-                    src={device.Images[0] || "/placeholder.svg"}
+                  <img loading="lazy" decoding="async"
+                    src={optimizeImage(device.Images[0], 600) || "/placeholder.svg"}
                     alt={device.DeviceName}
                     className="h-full w-full object-contain p-6 transition-transform duration-700 ease-out group-hover:scale-105"
                   />

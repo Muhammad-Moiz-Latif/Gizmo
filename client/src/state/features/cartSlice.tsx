@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios";
+import { api } from "@/utils/api";
 
 interface CartItem {
     DeviceId: string,
@@ -15,8 +15,8 @@ const initialState: CartState = {
 };
 
 export const setCartAsync = createAsyncThunk(
-    'Cart/Update', async ({ UserId }: { UserId: string }, { dispatch }) => {
-        const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}/Cart/Set`);
+    'Cart/Set', async ({ UserId }: { UserId: string }, { dispatch }) => {
+        const response = await api.get(`/UserDashboard/${UserId}/Cart/Set`);
         if (response && response.data.Cart) {
             dispatch(setCart(response.data.Cart));
         }
@@ -24,9 +24,8 @@ export const setCartAsync = createAsyncThunk(
 )
 export const addToCartAsync = createAsyncThunk(
     "Cart/Add", async ({ UserId, Quantity, DeviceId }: { UserId: string, Quantity: number, DeviceId: string }, { dispatch }) => {
-        const response = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}/Cart/Add`, { Quantity, DeviceId });
+        const response = await api.post(`/UserDashboard/${UserId}/Cart/Add`, { Quantity, DeviceId });
         if (response && response.data) {
-            console.log(response.data);
             dispatch(addToCart(response.data));
         }
     }
@@ -34,10 +33,8 @@ export const addToCartAsync = createAsyncThunk(
 
 export const RemoveFromCartAsync = createAsyncThunk(
     "Cart/Remove", async ({ UserId, DeviceId }: { UserId: string, DeviceId: string }, { dispatch }) => {
-        console.log('Removing the cart');
-        const response = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}/Cart/Remove`, { DeviceId });
+        const response = await api.post(`/UserDashboard/${UserId}/Cart/Remove`, { DeviceId });
         if (response && response.data) {
-            console.log(response.data.newCart);
             dispatch(removeFromCart(response.data.newCart));
         }
     }
@@ -45,9 +42,8 @@ export const RemoveFromCartAsync = createAsyncThunk(
 
 export const updateCartAsync = createAsyncThunk(
     'Cart/Update', async ({ UserId, DeviceId, Quantity }: { UserId: string, DeviceId: string, Quantity: number }, { dispatch }) => {
-        const response = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}/Cart/Update`, { DeviceId, Quantity });
+        const response = await api.post(`/UserDashboard/${UserId}/Cart/Update`, { DeviceId, Quantity });
         if (response && response.data) {
-            console.log(response.data);
             dispatch(updateCart(response.data))
         }
     }
@@ -55,7 +51,7 @@ export const updateCartAsync = createAsyncThunk(
 
 export const clearCartAsync = createAsyncThunk(
     'Cart/Clear', async ({ UserId }: { UserId: string }, { dispatch }) => {
-        const response = await axios.post(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}/Cart/Clear`);
+        const response = await api.post(`/UserDashboard/${UserId}/Cart/Clear`);
         if (response) {
             dispatch(updateCart([]));
         }
@@ -79,7 +75,6 @@ const cartSlice = createSlice({
             const newItem = action.payload; // Should be { DeviceId, Quantity }
             const exists = state.list.find((item) => item.DeviceId === newItem.DeviceId);
             if (!exists) {
-                console.log('I am here as well');
                 state.list.push(newItem);
             }
         },
@@ -91,7 +86,6 @@ const cartSlice = createSlice({
         },
 
         updateCart: (state, action) => {
-            console.log(action.payload);
             state.list = action.payload;
         }
 

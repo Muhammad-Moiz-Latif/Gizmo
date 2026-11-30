@@ -1,5 +1,6 @@
 "use client"
 
+import { optimizeImage } from "@/utils/image"
 import { useEffect, useState } from "react"
 import { useSelector, useDispatch } from "react-redux"
 import { useParams, useNavigate } from "react-router-dom"
@@ -11,7 +12,7 @@ import { updateLocalCartItem, updateLocalCart, removeCartItemfromLocalStorage } 
 import { RemoveFromCartAsync } from "@/state/features/cartSlice"
 import toast from "react-hot-toast"
 import { loadStripe } from "@stripe/stripe-js"
-import axios from "axios"
+import { api } from "@/utils/api";
 import { Skeleton } from "../components/Skeleton"
 
 export const ShoppingCart = () => {
@@ -175,8 +176,7 @@ export const ShoppingCart = () => {
 
     try {
       toast.success('Proceeding to checkout...');
-      const response = await axios.post(
-        `${import.meta.env.VITE_PUBLIC_API_URL}/dashboard/${UserId}/create-checkout-session`,
+      const response = await api.post(`/dashboard/${UserId}/create-checkout-session`,
         payDevices
       );
 
@@ -296,8 +296,8 @@ export const ShoppingCart = () => {
                           <div className="flex flex-col items-start gap-5 md:flex-row">
                             {/* Product Image */}
                             <div className="h-28 w-28 flex-shrink-0 overflow-hidden rounded-xl bg-white">
-                              <img
-                                src={device.Images[0] || "/placeholder.svg"}
+                              <img loading="lazy" decoding="async"
+                                src={optimizeImage(device.Images[0], 400) || "/placeholder.svg"}
                                 alt={device.DeviceName}
                                 className="h-full w-full object-contain p-2"
                               />
@@ -413,8 +413,8 @@ export const ShoppingCart = () => {
                           className="flex items-center gap-4 rounded-2xl border border-black/[0.06] bg-[#fafaf9] p-4"
                         >
                           <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl bg-white">
-                            <img
-                              src={device.Images[0] || "/placeholder.svg"}
+                            <img loading="lazy" decoding="async"
+                              src={optimizeImage(device.Images[0], 400) || "/placeholder.svg"}
                               alt={device.DeviceName}
                               className="h-full w-full object-contain p-1.5"
                             />

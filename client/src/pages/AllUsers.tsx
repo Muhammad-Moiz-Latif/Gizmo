@@ -1,4 +1,4 @@
-import axios from "axios";
+import { api } from "@/utils/api";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAvatarUrl, handleAvatarError } from "../utils/avatar";
@@ -9,8 +9,7 @@ export const AllUsers = () => {
     useEffect(() => {
         async function getUsers() {
             try {
-                const response = await axios.get(
-                    `${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/Users`,
+                const response = await api.get(`/AdminDashboard/Users`,
                     { withCredentials: true }
                 );
                 setUserData(response.data);

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { ArrowUpRight } from "lucide-react";
-import axios from "axios";
+import { api } from "@/utils/api";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import googleicon from "../assets/google.png";
@@ -45,8 +45,7 @@ export function UserLogin({ toggleForm }: UserLoginProps) {
     setIsSubmitting(true);
     setIncorrectData(false);
     try {
-      const response = await axios.post(
-        `${import.meta.env.VITE_PUBLIC_API_URL}/UserLogin`,
+      const response = await api.post(`/UserLogin`,
         data,
         { withCredentials: true }
       );

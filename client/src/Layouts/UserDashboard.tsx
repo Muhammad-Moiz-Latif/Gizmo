@@ -1,18 +1,18 @@
-import axios from "axios";
 import { UserNavbar } from "../components/UserNavbar";
 import { useEffect, useState } from "react";
 import { Outlet, useParams } from "react-router-dom";
 
 import { setCategories, setCategoriesLoading } from '../state/features/categoriesSlice';
-import { RootState } from '../state/store';
+import { AppDispatch, RootState } from '../state/store';
 import { setDevices, setDevicesLoading } from '../state/features/devicesSlice';
+import { setCartAsync } from '../state/features/cartSlice';
+import { setWishListAsync } from '../state/features/wishSlice';
 import { useDispatch, useSelector } from "react-redux";
 import { Footer } from "../components/Footer";
 import defaultImg from '../assets/user.png';
-import { syncLocalStorage } from "../state/features/localwishSlice";
-import { syncLocalCart } from "../state/features/localcartSlice";
 import { AvatarSkeleton } from "../components/AvatarSkeleton";
 import { getAvatarUrl } from "../utils/avatar";
+import { api, withRetry } from "../utils/api";
 
 
 
@@ -20,13 +20,15 @@ export const UserDashboard = () => {
   const { UserId } = useParams<{ UserId?: string }>();
   const [image, setImage] = useState("");
   const [isImageLoading, setIsImageLoading] = useState(true);
-  const dispatch = useDispatch();
-  const categories = useSelector((state: RootState) => state.category.categories);
-  const devices = useSelector((state: RootState) => state.device.devices);
+  const dispatch = useDispatch<AppDispatch>();
+  const categoriesFetched = useSelector((state: RootState) => state.category.hasFetched);
+  const categoriesLoading = useSelector((state: RootState) => state.category.isLoading);
+  const devicesFetched = useSelector((state: RootState) => state.device.hasFetched);
+  const devicesLoading = useSelector((state: RootState) => state.device.isLoading);
 
   useEffect(() => {
     const pingServer = () => {
-      void axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/status`, { timeout: 10000 })
+      void api.get('/status', { timeout: 10000 })
         .catch((error) => console.debug("Server keep-alive ping failed:", error.message));
     };
 
@@ -36,75 +38,66 @@ export const UserDashboard = () => {
     return () => window.clearInterval(intervalId);
   }, []);
 
+  // Fetch once. The old effect re-ran whenever the list was empty, so an empty
+  // result or a failed request refetched forever.
   useEffect(() => {
-    const categoriesArray = Array.isArray(categories) ? categories : []
-    if (categoriesArray.length === 0) {
-      const getCategories = async () => {
-        dispatch(setCategoriesLoading(true));
-        try {
-          const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/getCategory`);
-          if (response && response.data) {
-            dispatch(setCategories(response.data));
-          }
-        } catch (error) {
-          console.error("Error fetching categories:", error);
-          dispatch(setCategories([]));
-        }
-      };
-      getCategories();
-    }
-  }, [dispatch, categories]);
-
+    if (categoriesFetched || categoriesLoading) return;
+    const getCategories = async () => {
+      dispatch(setCategoriesLoading(true));
+      try {
+        const response = await withRetry(() => api.get('/AdminDashboard/getCategory'));
+        dispatch(setCategories(response.data));
+      } catch (error) {
+        console.error("Error fetching categories:", error);
+        dispatch(setCategories([]));
+      }
+    };
+    getCategories();
+  }, [dispatch, categoriesFetched, categoriesLoading]);
 
   useEffect(() => {
-    const devicesArray = Array.isArray(devices) ? devices : []
-    if (devicesArray.length === 0) {
-      const getDevices = async () => {
-        dispatch(setDevicesLoading(true));
-        try {
-          const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/AdminDashboard/GetDevices`);
-          if (response && response.data) {
-            dispatch(setDevices(response.data.fixedDevices));
-            // if (cart.length === 0) {
-            //   dispatch(setCart(response.data.fixedDevices));
-            // }
-          }
-        } catch (error) {
-          console.error("Error fetching devices:", error);
-          dispatch(setDevices([]));
-        }
-      };
-      getDevices();
-    }
-  }, [dispatch, devices]);
+    if (devicesFetched || devicesLoading) return;
+    const getDevices = async () => {
+      dispatch(setDevicesLoading(true));
+      try {
+        const response = await withRetry(() => api.get('/AdminDashboard/GetDevices'));
+        dispatch(setDevices(response.data.fixedDevices));
+      } catch (error) {
+        console.error("Error fetching devices:", error);
+        dispatch(setDevices([]));
+      }
+    };
+    getDevices();
+  }, [dispatch, devicesFetched, devicesLoading]);
+
+  // Signed-in users: load avatar, cart and wishlist once per user.
   useEffect(() => {
+    let cancelled = false;
     const getData = async () => {
       try {
         if (UserId != undefined) {
-          const response = await axios.get(`${import.meta.env.VITE_PUBLIC_API_URL}/UserDashboard/${UserId}`);
-          if (response && response.data) {
-            console.log(response.data);
-
+          const response = await api.get(`/UserDashboard/${UserId}`);
+          if (!cancelled && response.data) {
             setImage(response.data.UserInfo.img);
           }
         } else {
           setImage(defaultImg);
         }
-        setIsImageLoading(false);
       } catch {
-        setImage(defaultImg);
-        setIsImageLoading(false);
+        if (!cancelled) setImage(defaultImg);
+      } finally {
+        if (!cancelled) setIsImageLoading(false);
       }
     }
     getData();
-  }, [UserId]);
 
-  useEffect(() => {
-    if (UserId == undefined) {
-      syncLocalStorage();
-      syncLocalCart();
+    if (UserId != undefined) {
+      dispatch(setCartAsync({ UserId }));
+      dispatch(setWishListAsync({ UserId }));
     }
-  }, [UserId])
+
+    return () => { cancelled = true; };
+  }, [UserId, dispatch]);
 
   useEffect(() => {
     window.scroll(0, 0);

@@ -95,7 +95,7 @@ export const WishListDropDown = () => {
                                             bg-white
                                         "
                                     >
-                                        <img
+                                        <img loading="lazy" decoding="async"
                                             src={
                                                 item.Images &&
                                                     item.Images.length > 1
