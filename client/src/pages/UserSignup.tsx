@@ -1,13 +1,13 @@
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { FaEye, FaEyeSlash } from "react-icons/fa";
-import { ArrowUpRight } from "lucide-react";
-import googleicon from "../assets/google.png";
-import { api } from "@/utils/api";
-import toast from "react-hot-toast";
-import { motion } from "framer-motion";
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import * as z from "zod"
+import { ArrowUpRight } from "lucide-react"
+import { api } from "@/utils/api"
+import toast from "react-hot-toast"
+import { motion } from "framer-motion"
+import googleicon from "../assets/google.png"
+import { Field, PasswordInput, inputClass } from "../components/auth/Field"
 
 const signupSchema = z
   .object({
@@ -22,216 +22,128 @@ const signupSchema = z
   .refine((data) => data.password === data.confirmpassword, {
     message: "Passwords don't match",
     path: ["confirmpassword"],
-  });
+  })
 
-type SignupFormData = z.infer<typeof signupSchema>;
+type SignupFormData = z.infer<typeof signupSchema>
 
 interface UserSignupProps {
-  toggleForm: () => void;
+  toggleForm: () => void
 }
 
 export function UserSignup({ toggleForm }: UserSignupProps) {
-  const [isHidden, setIsHidden] = useState(true);
-  const [Hidden, setHidden] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const {
     register,
     handleSubmit,
     formState: { errors },
     reset,
-  } = useForm<SignupFormData>({
-    resolver: zodResolver(signupSchema),
-  });
-
-  const handleTogglePasswordVisibility = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    const targetInputName = e.currentTarget.getAttribute("data-name");
-
-    if (targetInputName === "password") {
-      setIsHidden(!isHidden);
-    } else {
-      setHidden(!Hidden);
-    }
-  };
+  } = useForm<SignupFormData>({ resolver: zodResolver(signupSchema) })
 
   const onSubmit = async (data: SignupFormData) => {
-    setIsSubmitting(true);
+    setIsSubmitting(true)
     try {
-      const response = await api.post(`/Signup`, data);
+      const response = await api.post(`/Signup`, data)
       if (response) {
-        toast.success("Account created successfully!");
-        reset();
+        toast.success("Account created successfully! Log in to continue.")
+        reset()
+        toggleForm() // straight to the log-in form, with the account just made
       }
     } catch (error) {
-      console.error("Form submission error:", error);
+      console.error("Form submission error:", error)
     } finally {
-      setIsSubmitting(false);
+      setIsSubmitting(false)
     }
-  };
+  }
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
     >
-      {/* Eyebrow */}
-      <div className="mb-6 flex items-center gap-3">
-        <span className="h-px w-8 bg-black/25" />
-        <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/40">
-          Join Gizmo
-        </span>
-      </div>
-
-      {/* Headline */}
-      <h2 className="text-4xl font-semibold leading-[0.95] tracking-[-0.05em] text-black sm:text-5xl">
-        Create your
-        <br />
-        <span className="font-light italic text-black/35">account.</span>
+      <h2 className="text-[clamp(2.5rem,5vw,3.75rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
+        Create your <span className="font-normal italic text-black/50">account.</span>
       </h2>
-
-      <p className="mt-5 text-sm leading-6 text-black/45">
+      <p className="mt-4 text-[15px] text-black/60">
         Already shopping with us?{" "}
         <button
           type="button"
           onClick={toggleForm}
-          className="font-medium text-black underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-black"
+          className="font-semibold text-black underline underline-offset-4 transition-colors duration-150 hover:text-signal-ink"
         >
           Log in
         </button>
       </p>
 
-      <form className="mt-8 space-y-5 font-roboto" onSubmit={handleSubmit(onSubmit)} noValidate>
-        {/* Username */}
-        <div>
-          <label
-            htmlFor="signup-username"
-            className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.25em] text-black/40"
-          >
-            Username
-          </label>
+      <form className="mt-8 space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
+        <Field id="signup-username" label="Username" error={errors.username?.message}>
           <input
             id="signup-username"
             type="text"
+            autoComplete="username"
+            placeholder="At least 6 characters"
+            aria-invalid={!!errors.username}
+            aria-describedby={errors.username ? "signup-username-error" : undefined}
             {...register("username")}
-            className="w-full rounded-xl border border-black/10 bg-[#fafaf9] px-4 py-3 text-[15px] text-black outline-none transition-colors focus:border-black focus:bg-white focus:ring-1 focus:ring-black"
+            className={inputClass}
           />
-          {errors.username && (
-            <p className="mt-1.5 text-[13px] text-red-600">{errors.username.message}</p>
-          )}
-        </div>
+        </Field>
 
-        {/* Email */}
-        <div>
-          <label
-            htmlFor="signup-email"
-            className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.25em] text-black/40"
-          >
-            Email
-          </label>
+        <Field id="signup-email" label="Email" error={errors.email?.message}>
           <input
             id="signup-email"
             type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "signup-email-error" : undefined}
             {...register("email")}
-            className="w-full rounded-xl border border-black/10 bg-[#fafaf9] px-4 py-3 text-[15px] text-black outline-none transition-colors focus:border-black focus:bg-white focus:ring-1 focus:ring-black"
+            className={inputClass}
           />
-          {errors.email && (
-            <p className="mt-1.5 text-[13px] text-red-600">{errors.email.message}</p>
-          )}
-        </div>
+        </Field>
 
-        {/* Password */}
-        <div>
-          <label
-            htmlFor="signup-password"
-            className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.25em] text-black/40"
-          >
-            Password
-          </label>
-          <div className="relative">
-            <input
-              id="signup-password"
-              type={isHidden ? "password" : "text"}
-              {...register("password")}
-              className="w-full rounded-xl border border-black/10 bg-[#fafaf9] px-4 py-3 pr-11 text-[15px] text-black outline-none transition-colors focus:border-black focus:bg-white focus:ring-1 focus:ring-black"
-            />
-            <button
-              onClick={handleTogglePasswordVisibility}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/35 transition-colors hover:text-black"
-              aria-label={isHidden ? "Show password" : "Hide password"}
-              data-name="password"
-            >
-              {isHidden ? <FaEyeSlash className="h-4 w-4" /> : <FaEye className="h-4 w-4" />}
-            </button>
-          </div>
-          {errors.password && (
-            <p className="mt-1.5 text-[13px] text-red-600">{errors.password.message}</p>
-          )}
-        </div>
+        <Field id="signup-password" label="Password" error={errors.password?.message}>
+          <PasswordInput id="signup-password" registration={register("password")} invalid={!!errors.password} autoComplete="new-password" placeholder="At least 6 characters" />
+        </Field>
 
-        {/* Confirm password */}
-        <div>
-          <label
-            htmlFor="signup-confirm"
-            className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.25em] text-black/40"
-          >
-            Confirm password
-          </label>
-          <div className="relative">
-            <input
-              id="signup-confirm"
-              type={Hidden ? "password" : "text"}
-              {...register("confirmpassword")}
-              className="w-full rounded-xl border border-black/10 bg-[#fafaf9] px-4 py-3 pr-11 text-[15px] text-black outline-none transition-colors focus:border-black focus:bg-white focus:ring-1 focus:ring-black"
-            />
-            <button
-              onClick={handleTogglePasswordVisibility}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/35 transition-colors hover:text-black"
-              aria-label={Hidden ? "Show password" : "Hide password"}
-              data-name="confirmpassword"
-            >
-              {Hidden ? <FaEyeSlash className="h-4 w-4" /> : <FaEye className="h-4 w-4" />}
-            </button>
-          </div>
-          {errors.confirmpassword && (
-            <p className="mt-1.5 text-[13px] text-red-600">{errors.confirmpassword.message}</p>
-          )}
-        </div>
+        <Field id="signup-confirm" label="Confirm password" error={errors.confirmpassword?.message}>
+          <PasswordInput id="signup-confirm" registration={register("confirmpassword")} invalid={!!errors.confirmpassword} autoComplete="new-password" placeholder="Repeat your password" />
+        </Field>
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="group flex h-14 w-full items-center justify-between rounded-full bg-black px-6 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(0,0,0,0.15)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(0,0,0,0.22)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+          className="group mt-2 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-signal text-base font-semibold text-black transition-[transform,background-color,color] duration-150 ease-out-strong active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 [@media(hover:hover)]:hover:bg-black [@media(hover:hover)]:hover:text-white disabled:[@media(hover:hover)]:hover:bg-signal disabled:[@media(hover:hover)]:hover:text-black"
         >
-          <span className="flex items-center gap-2">
-            {isSubmitting && (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-            )}
-            {isSubmitting ? "Creating account" : "Create account"}
-          </span>
-          <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:rotate-45" />
+          {isSubmitting ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/25 border-t-black" aria-hidden="true" />
+              Creating account
+            </>
+          ) : (
+            <>
+              Create account
+              <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </>
+          )}
         </button>
 
-        <div className="flex items-center gap-3 pt-1">
-          <div className="h-px flex-1 bg-black/10" />
-          <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-black/30">
-            Or continue with
-          </span>
-          <div className="h-px flex-1 bg-black/10" />
+        <div className="flex items-center gap-3 pt-1" aria-hidden="true">
+          <div className="h-px flex-1 bg-black/15" />
+          <span className="text-sm text-black/60">or</span>
+          <div className="h-px flex-1 bg-black/15" />
         </div>
 
         <button
           type="button"
-          onClick={() =>
-            (window.location.href = `${import.meta.env.VITE_PUBLIC_API_URL}/auth/google`)
-          }
-          className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full border border-black/10 bg-white text-[15px] font-medium text-black/70 transition-all duration-300 hover:border-black/20 hover:bg-black/[0.03] hover:text-black"
+          onClick={() => (window.location.href = `${import.meta.env.VITE_PUBLIC_API_URL}/auth/google`)}
+          className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[15px] font-semibold ring-1 ring-inset ring-black/15 transition-[transform,background-color] duration-150 ease-out-strong active:scale-[0.97] [@media(hover:hover)]:hover:bg-black/[0.04]"
         >
           <img src={googleicon} className="h-[18px] w-[18px]" alt="" />
-          Google
+          Continue with Google
         </button>
       </form>
     </motion.div>
-  );
+  )
 }
