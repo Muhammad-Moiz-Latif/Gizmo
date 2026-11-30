@@ -1,17 +1,18 @@
 import type React from "react"
-import { Skeleton } from "./Skeleton"
 
+/** Loading placeholder shaped like the product page: photo on the left, purchase column on the right. */
 export const ProductDetailSkeleton: React.FC = () => (
-    <div className="min-h-screen bg-white px-4 pt-24 text-black sm:px-6 lg:px-16">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 py-8 lg:grid-cols-2">
-            <Skeleton className="aspect-square w-full" />
-            <div className="space-y-5 py-4">
-                <Skeleton className="h-5 w-24" />
-                <Skeleton className="h-10 w-3/4" />
-                <Skeleton className="h-8 w-32" />
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-12 w-full" />
-            </div>
-        </div>
+  <div className="bg-[var(--paper)] px-4 pb-24 pt-[7rem] sm:px-8 lg:px-12" aria-busy="true" aria-label="Loading device">
+    <div className="mx-auto grid max-w-[1500px] grid-cols-1 gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+      <div className="aspect-[5/4] animate-pulse rounded-[2rem] bg-black/[0.06]" />
+      <div className="space-y-4 py-2">
+        <div className="h-4 w-20 animate-pulse rounded-full bg-black/[0.06]" />
+        <div className="h-14 w-4/5 animate-pulse rounded-2xl bg-black/[0.06]" />
+        <div className="h-10 w-40 animate-pulse rounded-full bg-black/[0.06]" />
+        <div className="h-20 w-full animate-pulse rounded-2xl bg-black/[0.06]" />
+        <div className="h-40 w-full animate-pulse rounded-2xl bg-black/[0.06]" />
+        <div className="h-14 w-full animate-pulse rounded-full bg-black/[0.06]" />
+      </div>
     </div>
+  </div>
 )

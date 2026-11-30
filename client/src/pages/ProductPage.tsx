@@ -1,417 +1,363 @@
-"use client"
-
-import { optimizeImage } from "@/utils/image"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useDispatch, useSelector } from "react-redux"
-import type { AppDispatch } from "../state/store"
-import type { RootState } from "../state/store"
-import { useParams } from "react-router-dom"
+import { Link, useParams } from "react-router-dom"
 import { motion } from "framer-motion"
-import { addToCartAsync, updateCartAsync } from "../state/features/cartSlice"
-import { ChevronLeft, ChevronRight, Plus, Minus, ShoppingBag, Heart, Check, Truck, Shield, ArrowUpRight } from "lucide-react"
-import toast from "react-hot-toast"
-import { addToWishlistAsync, deleteFromWishListAsync } from "../state/features/wishSlice"
-import { updateLocalCart, addCartItemtoLocalStorage, updateLocalCartItem } from "@/state/features/localcartSlice"
-import { updateLocalStorage, addtoLocalStorage, removefromLocalStorage } from "@/state/features/localwishSlice"
+import { ArrowLeft, ArrowRight, Check, Heart, Minus, Plus } from "lucide-react"
+import type { AppDispatch, RootState } from "../state/store"
+import { updateCartAsync } from "../state/features/cartSlice"
+import { updateLocalCart, updateLocalCartItem } from "@/state/features/localcartSlice"
+import { useCartWishlist } from "@/hooks/useCartWishlist"
+import { optimizeImage } from "@/utils/image"
+import { DeviceImage } from "../components/landing/DeviceImage"
 import { ProductDetailSkeleton } from "../components/ProductDetailSkeleton"
 
+const money = (value: number) =>
+  Number(value).toLocaleString("en-US", { style: "currency", currency: "USD" })
+
+const specValue = (value: unknown): string => {
+  if (Array.isArray(value)) return value.join(", ")
+  if (value !== null && typeof value === "object") return JSON.stringify(value)
+  return String(value ?? "")
+}
+
+/** One ruled row: label on the left, value on the right. */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="break-inside-avoid flex items-baseline justify-between gap-6 border-t border-black/15 py-3.5 last:border-b">
+      <dt className="text-[15px] text-black/60">{label}</dt>
+      <dd className="min-w-0 text-right text-[15px] font-medium">{children}</dd>
+    </div>
+  )
+}
+
 export const ProductPage: React.FC = () => {
-    const { DeviceId, UserId } = useParams()
-    const devices = useSelector((state: RootState) => state.device.devices)
-    const devicesLoading = useSelector((state: RootState) => state.device.isLoading)
-    const devicesFetched = useSelector((state: RootState) => state.device.hasFetched)
-    const wishlist = useSelector((state: RootState) => state.wishList.list)
-    const localWishList = useSelector((state: RootState) => state.localWishList.list)
-    const Cart = useSelector((state: RootState) => state.cart.list)
-    const localCart = useSelector((state: RootState) => state.localCart.list)
-    const devicesArray = Array.isArray(devices) ? devices : []
-    const device = devicesArray.find((d) => d.DeviceId === DeviceId)
-    const cart = device ? Cart.find((item) => item.DeviceId === device.DeviceId) : undefined
-    const localcart = device ? localCart.find((item) => item.deviceId == DeviceId) : undefined
-    const dispatch = useDispatch<AppDispatch>()
-    const [currentImageIndex, setCurrentImageIndex] = useState(0)
-    const [activeSpec, setActiveSpec] = useState<string | null>(null)
-    const [hasMounted, setHasMounted] = useState(false)
+  const { DeviceId, UserId } = useParams()
+  const base = UserId === undefined ? "/dashboard" : `/dashboard/${UserId}`
+  const dispatch = useDispatch<AppDispatch>()
 
-    useEffect(() => {
-        setHasMounted(true)
-    }, [])
+  const devices = useSelector((state: RootState) => state.device.devices)
+  const devicesLoading = useSelector((state: RootState) => state.device.isLoading)
+  const devicesFetched = useSelector((state: RootState) => state.device.hasFetched)
+  const categories = useSelector((state: RootState) => state.category.categories)
+  const cart = useSelector((state: RootState) => state.cart.list)
+  const localCart = useSelector((state: RootState) => state.localCart.list)
+  const { isWishlisted, toggleWishlist, addToCart, cartQuantity } = useCartWishlist()
 
-    useEffect(() => {
-        if (hasMounted) {
-            window.scroll(0, 0)
-        }
-    }, [hasMounted])
+  const device = (Array.isArray(devices) ? devices : []).find((d) => d.DeviceId === DeviceId)
+  const [index, setIndex] = useState(0)
+  const [activeSpec, setActiveSpec] = useState<string | null>(null)
 
-    if (!device) {
-        if (devicesLoading || !devicesFetched) return <ProductDetailSkeleton />
-        return (
-            <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 bg-[#f7f7f5] text-center">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/30">Gizmo</span>
-                <p className="text-2xl font-semibold tracking-[-0.03em] text-black/70">Device not found</p>
-                <p className="text-sm text-black/40">This listing may have been removed or the link is incorrect.</p>
-            </div>
-        )
+  useEffect(() => {
+    window.scroll(0, 0)
+    setIndex(0)
+    setActiveSpec(null)
+  }, [DeviceId])
+
+  const groupedSpecs = useMemo(() => {
+    const out: Record<string, { key: string; value: unknown }[]> = {}
+    for (const [key, value] of Object.entries((device?.Specifications ?? {}) as Record<string, unknown>)) {
+      const group = key.includes("_") ? key.split("_")[0] : "General"
+      ;(out[group] ??= []).push({ key, value })
     }
+    return out
+  }, [device])
 
-    const nextImage = () => {
-        setCurrentImageIndex((prevIndex) => (prevIndex + 1 >= device.Images.length ? 0 : prevIndex + 1))
-    }
-
-    const prevImage = () => {
-        setCurrentImageIndex((prevIndex) => (prevIndex - 1 < 0 ? device.Images.length - 1 : prevIndex - 1))
-    }
-
-    function toggleIncrementCart(deviceId: string) {
-        if (UserId == undefined) {
-            const CartItem = localCart.find((item) => item.deviceId == deviceId);
-            if (CartItem) {
-                const Quantity = CartItem.quantity + 1;
-                dispatch(updateLocalCartItem({ deviceId: deviceId, quantity: Quantity }));
-                dispatch(updateLocalCart());
-            }
-        } else {
-            const CartItem = Cart.find((item) => item.DeviceId === deviceId);
-            if (CartItem) {
-                const Quantity = CartItem.Quantity + 1;
-
-                //@ts-ignore
-                dispatch(updateCartAsync({ UserId, Quantity: Quantity, DeviceId: deviceId }));
-            }
-        }
-    };
-
-    function toggleDecrementCart(deviceId: string) {
-        if (UserId == undefined) {
-            const CartItem = localCart.find((item) => item.deviceId == deviceId);
-            if (CartItem) {
-                const Quantity = CartItem.quantity - 1;
-                dispatch(updateLocalCartItem({ deviceId: deviceId, quantity: Quantity }));
-                dispatch(updateLocalCart());
-            }
-        } else {
-            const CartItem = Cart.find((item) => item.DeviceId === deviceId);
-            if (CartItem) {
-                const Quantity = CartItem.Quantity - 1;
-
-                //@ts-ignore
-                dispatch(updateCartAsync({ UserId, Quantity: Quantity, DeviceId: deviceId }));
-            }
-        }
-
-    }
-
-
-    // Group specifications by category for better organization
-    const groupedSpecs = Object.entries(device.Specifications).reduce(
-        (acc, [key, value]) => {
-            const category = key.includes("_") ? key.split("_")[0] : "General"
-            if (!acc[category]) {
-                acc[category] = []
-            }
-            acc[category].push({ key, value })
-            return acc
-        },
-        {} as Record<string, { key: string; value: any }[]>,
-    )
-
-    const toggleWishlist = (deviceId: string) => {
-        const isInReduxWishlist = wishlist.some((item) => item === deviceId)
-        const isInLocalReduxWishlist = localWishList.some((item) => item === deviceId)
-        if (UserId == undefined) {
-            if (isInLocalReduxWishlist) {
-                //@ts-ignore
-                dispatch(removefromLocalStorage(deviceId))
-                dispatch(updateLocalStorage())
-            } else {
-                //@ts-ignore
-                dispatch(addtoLocalStorage(deviceId))
-                dispatch(updateLocalStorage())
-            }
-        } else {
-            if (isInReduxWishlist) {
-                //@ts-ignore
-                dispatch(deleteFromWishListAsync({ productId: deviceId, UserId }))
-            } else {
-                //@ts-ignore
-                dispatch(addToWishlistAsync({ productId: deviceId, UserId }))
-            }
-        }
-    }
-
-    function addCart(DeviceId: string) {
-        if (UserId == undefined) {
-            const cartItem = localCart.find((item) => item.deviceId == DeviceId)
-            if (cartItem) {
-                dispatch(updateLocalCartItem({ deviceId: DeviceId, quantity: cartItem.quantity + 1 }))
-                dispatch(updateLocalCart())
-                toast.success("Cart updated")
-            } else {
-                dispatch(addCartItemtoLocalStorage({ deviceId: DeviceId }))
-                dispatch(updateLocalCart())
-                toast.success("Item added to cart")
-            }
-        } else {
-            const cartItem = Cart.find((item) => item.DeviceId === DeviceId)
-            if (cartItem) {
-                //@ts-ignore
-                dispatch(updateCartAsync({ UserId, Quantity: cartItem.Quantity + 1, DeviceId: DeviceId }))
-                toast.success("Cart updated")
-            } else {
-                //@ts-ignore
-                dispatch(addToCartAsync({ UserId, Quantity: 1, DeviceId: DeviceId }))
-                toast.success("Item added to cart")
-            }
-        }
-    }
-
-    const wishlisted = (UserId == undefined ? localWishList : wishlist).some((item) => item === device.DeviceId)
-    const quantity = UserId == undefined ? localcart?.quantity || 0 : cart?.Quantity || 0
-    const canDecrement = UserId == undefined ? !!localcart && localcart.quantity > 1 : !!cart && cart.Quantity > 1
-
+  if (!device) {
+    if (devicesLoading || !devicesFetched) return <ProductDetailSkeleton />
     return (
-        <div className="relative min-h-screen bg-[#f7f7f5] font-roboto text-black">
-            {/* Background */}
-            <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                <div className="absolute inset-0 opacity-[0.02] [background-image:linear-gradient(to_right,#000_1px,transparent_1px),linear-gradient(to_bottom,#000_1px,transparent_1px)] [background-size:60px_60px]" />
-                <div className="absolute left-1/2 top-[10%] -translate-x-1/2 select-none whitespace-nowrap text-[18vw] font-black leading-none tracking-[-0.08em] text-black/[0.02]">
-                    GIZMO
-                </div>
-            </div>
-
-            <div className="relative z-10 mx-auto max-w-7xl px-4 pb-24 pt-24 sm:px-8 sm:pt-28 lg:px-14 xl:px-20">
-                {/* Breadcrumb */}
-                <div className="mb-8 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-black/35">
-                    <span className="cursor-pointer transition-colors hover:text-black">Home</span>
-                    <span className="text-black/20">/</span>
-                    <span className="cursor-pointer transition-colors hover:text-black">{device.Brand}</span>
-                    <span className="text-black/20">/</span>
-                    <span className="text-black">{device.Model}</span>
-                </div>
-
-                <motion.div
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                    className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16"
-                >
-                    {/* =================================================
-                        IMAGE GALLERY
-                    ================================================= */}
-                    <div>
-                        <div className="relative aspect-square overflow-hidden rounded-[2rem] border border-black/[0.06] bg-[#fafaf9]">
-                            <img
-                                src={optimizeImage(device.Images[currentImageIndex], 1000) || "/placeholder.svg"}
-                                alt={device.DeviceName}
-                                className="h-full w-full object-contain p-10 transition-transform duration-700 ease-out hover:scale-105"
-                            />
-
-                            <button
-                                onClick={prevImage}
-                                className="absolute left-5 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/85 text-black shadow-sm backdrop-blur-md transition-all duration-300 hover:bg-black hover:text-white"
-                                aria-label="Previous image"
-                            >
-                                <ChevronLeft size={18} />
-                            </button>
-                            <button
-                                onClick={nextImage}
-                                className="absolute right-5 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/85 text-black shadow-sm backdrop-blur-md transition-all duration-300 hover:bg-black hover:text-white"
-                                aria-label="Next image"
-                            >
-                                <ChevronRight size={18} />
-                            </button>
-
-                            <div className="absolute bottom-5 right-5 rounded-full border border-black/5 bg-white/85 px-3 py-1.5 font-mono text-[10px] tracking-[0.2em] text-black/60 backdrop-blur-md">
-                                {String(currentImageIndex + 1).padStart(2, "0")} / {String(device.Images.length).padStart(2, "0")}
-                            </div>
-                        </div>
-
-                        {/* Thumbnails */}
-                        <div className="mt-4 flex gap-3 overflow-x-auto py-1">
-                            {device.Images.map((img, index) => (
-                                <button
-                                    key={index}
-                                    onClick={() => setCurrentImageIndex(index)}
-                                    className={`h-20 w-20 flex-shrink-0 overflow-hidden rounded-2xl transition-all duration-300 ${index === currentImageIndex
-                                        ? "ring-2 ring-black ring-offset-2 ring-offset-[#f7f7f5]"
-                                        : "border border-black/10 opacity-60 hover:opacity-100"
-                                        }`}
-                                >
-                                    <img loading="lazy" decoding="async"
-                                        src={optimizeImage(img, 200) || "/placeholder.svg"}
-                                        alt={`${device.DeviceName} thumbnail ${index + 1}`}
-                                        className="h-full w-full object-cover"
-                                    />
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* =================================================
-                        PRODUCT INFO
-                    ================================================= */}
-                    <div className="flex flex-col">
-                        <div className="mb-4 flex items-center justify-between">
-                            <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/40">
-                                {device.Brand}
-                            </span>
-                            <button
-                                onClick={() => toggleWishlist(device.DeviceId)}
-                                className="flex h-11 w-11 items-center justify-center rounded-full border border-black/5 bg-white/85 shadow-sm backdrop-blur-md transition-all duration-300 hover:scale-105 hover:bg-white"
-                                aria-label="Add to wishlist"
-                            >
-                                <Heart className={`h-4.5 w-4.5 transition-colors duration-300 ${wishlisted ? "fill-red-500 text-red-500" : "text-black/35"}`} />
-                            </button>
-                        </div>
-
-                        <h1 className="text-4xl font-semibold leading-[0.95] tracking-[-0.05em] sm:text-5xl">
-                            {device.DeviceName}
-                        </h1>
-                        <p className="mt-2 text-sm text-black/40">{device.Model}</p>
-
-                        {/* Price */}
-                        <div className="mt-6 flex flex-wrap items-baseline gap-3">
-                            <span className="text-4xl font-bold tracking-[-0.04em]">${device.Price.toFixed(2)}</span>
-                            {device.Price > 1000 && (
-                                <span className="rounded-full border border-black/10 bg-white px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-black/50">
-                                    Free shipping
-                                </span>
-                            )}
-                        </div>
-
-                        <div className="mt-4 flex items-center gap-2 text-emerald-700">
-                            <Check size={15} />
-                            <span className="text-[13px] font-medium">In stock</span>
-                        </div>
-
-                        {/* Description */}
-                        <div className="mt-7 rounded-[2rem] border border-black/[0.06] bg-white p-6">
-                            <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-black/35">About this item</span>
-                            <p className="mt-3 text-sm leading-6 text-black/55">{device.Description}</p>
-                        </div>
-
-                        {/* Benefits */}
-                        <div className="mt-5 grid grid-cols-2 gap-3">
-                            <div className="flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-white p-4">
-                                <Truck className="text-black/50" size={18} />
-                                <span className="text-[13px] font-medium text-black/70">Fast delivery</span>
-                            </div>
-                            <div className="flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-white p-4">
-                                <Shield className="text-black/50" size={18} />
-                                <span className="text-[13px] font-medium text-black/70">1 year warranty</span>
-                            </div>
-                        </div>
-
-                        {/* Quantity */}
-                        <div className="mt-7">
-                            <span className="mb-3 block text-[10px] font-semibold uppercase tracking-[0.3em] text-black/35">Quantity</span>
-                            <div className="flex items-center gap-3">
-                                <button
-                                    onClick={() => {
-                                        if (canDecrement) toggleDecrementCart(device.DeviceId)
-                                    }}
-                                    disabled={!canDecrement}
-                                    className={`flex h-11 w-11 items-center justify-center rounded-full border transition-all duration-300 ${canDecrement
-                                        ? "border-black/10 bg-white hover:bg-black hover:text-white"
-                                        : "cursor-not-allowed border-black/5 bg-black/[0.02] text-black/20"
-                                        }`}
-                                >
-                                    <Minus size={15} />
-                                </button>
-                                <div className="min-w-[48px] text-center text-lg font-semibold tracking-[-0.02em]">{quantity}</div>
-                                <button
-                                    onClick={() => toggleIncrementCart(device.DeviceId)}
-                                    className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white transition-all duration-300 hover:bg-black hover:text-white"
-                                >
-                                    <Plus size={15} />
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                            <button
-                                className="group flex h-14 flex-1 items-center justify-center gap-2.5 rounded-full bg-black text-sm font-semibold text-white shadow-[0_10px_30px_rgba(0,0,0,0.15)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgba(0,0,0,0.22)]"
-                                onClick={() => addCart(device.DeviceId)}
-                            >
-                                <ShoppingBag size={17} />
-                                Add to bag
-                            </button>
-                            <button className="group flex h-14 flex-1 items-center justify-center gap-2 rounded-full border border-black/15 bg-white text-sm font-semibold text-black transition-all duration-300 hover:-translate-y-0.5 hover:border-black/30">
-                                Buy now
-                                <ArrowUpRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                            </button>
-                        </div>
-                    </div>
-                </motion.div>
-
-                {/* =====================================================
-                    SPECIFICATIONS
-                ===================================================== */}
-                <div className="mt-20">
-                    <div className="mb-8 flex items-center gap-3">
-                        <span className="h-px w-8 bg-black/25" />
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/40">Details</span>
-                    </div>
-                    <h2 className="mb-10 text-3xl font-semibold tracking-[-0.05em] sm:text-4xl">
-                        Full <span className="font-light italic text-black/35">specifications.</span>
-                    </h2>
-
-                    {/* Category filter */}
-                    <div className="mb-8 flex flex-wrap gap-2.5">
-                        {Object.keys(groupedSpecs).map((category) => (
-                            <button
-                                key={category}
-                                onClick={() => setActiveSpec(activeSpec === category ? null : category)}
-                                className={`rounded-full px-5 py-2 text-[12px] font-semibold uppercase tracking-[0.1em] transition-all duration-300 ${activeSpec === category
-                                    ? "bg-black text-white shadow-[0_10px_25px_rgba(0,0,0,0.18)]"
-                                    : "border border-black/10 bg-white text-black/60 hover:border-black/25 hover:text-black"
-                                    }`}
-                            >
-                                {category}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-                        {Object.entries(groupedSpecs).map(([category, specs], groupIndex) => (
-                            <motion.div
-                                key={category}
-                                initial={{ opacity: 0, y: 16 }}
-                                whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true, margin: "-40px" }}
-                                transition={{ duration: 0.5, delay: groupIndex * 0.06 }}
-                                className={`transition-opacity duration-300 ${activeSpec && activeSpec !== category ? "opacity-40" : ""}`}
-                            >
-                                <h3 className="mb-4 border-b border-black/[0.07] pb-3 text-sm font-semibold uppercase tracking-[0.15em] text-black/50">
-                                    {category}
-                                </h3>
-                                <div className="space-y-3">
-                                    {specs.map(({ key, value }, index) => (
-                                        <div
-                                            key={index}
-                                            className="rounded-2xl border border-black/[0.06] bg-white p-4 transition-shadow duration-300 hover:shadow-[0_8px_25px_rgba(0,0,0,0.04)]"
-                                        >
-                                            <h4 className="mb-1.5 text-[13px] font-medium capitalize text-black/45">
-                                                {key.replace(/_/g, " ").replace(category, "").trim()}
-                                            </h4>
-                                            <p className="break-words text-[15px] text-black">
-                                                {typeof value === "object" ? JSON.stringify(value, null, 2) : value.toString()}
-                                            </p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </motion.div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Bottom signature */}
-                <div className="mt-16 flex items-center justify-between border-t border-black/[0.07] pt-5">
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.25em] text-black/30">Gizmo / Product details</span>
-                    <span className="font-mono text-[9px] tracking-[0.2em] text-black/25">SKU / {device.DeviceId}</span>
-                </div>
-            </div>
+      <div className="bg-[var(--paper)] px-4 pb-24 pt-[7rem] font-display text-[var(--ink)] sm:px-8 lg:px-12">
+        <div className="mx-auto max-w-[1500px]">
+          <h1 className="text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
+            Device not found <span className="font-normal italic text-black/50">on this shelf.</span>
+          </h1>
+          <p className="mt-4 text-black/60">This listing may have been removed, or the link is incorrect.</p>
+          <Link
+            to={`${base}/Category/all`}
+            className="mt-6 flex h-12 w-fit items-center rounded-full bg-signal px-6 text-sm font-semibold text-black"
+          >
+            Back to the shop
+          </Link>
         </div>
+      </div>
     )
+  }
+
+  const images = device.Images?.length ? device.Images : []
+  const many = images.length > 1
+  const go = (step: number) => setIndex((i) => (i + step + images.length) % images.length)
+
+  const categoryId = (device as { categoryid?: string }).categoryid
+  const category = (Array.isArray(categories) ? categories : []).find(
+    (c) => (c as { CategoryId?: string }).CategoryId === categoryId
+  ) as { CategoryId: string; CategoryName: string } | undefined
+
+  const quantity = cartQuantity(device.DeviceId)
+  const saved = isWishlisted(device.DeviceId)
+  const soldOut = device.Quantity <= 0
+  const lowStock = device.Quantity > 0 && device.Quantity <= 5
+
+  /** Moves the quantity of this device already in the bag up or down by one. */
+  const changeQuantity = (delta: 1 | -1) => {
+    if (UserId === undefined) {
+      const item = localCart.find((entry) => entry.deviceId === device.DeviceId)
+      if (!item) return
+      dispatch(updateLocalCartItem({ deviceId: device.DeviceId, quantity: item.quantity + delta }))
+      dispatch(updateLocalCart())
+    } else {
+      const item = cart.find((entry) => entry.DeviceId === device.DeviceId)
+      if (!item) return
+      dispatch(updateCartAsync({ UserId, Quantity: item.Quantity + delta, DeviceId: device.DeviceId }))
+    }
+  }
+
+  const round =
+    "flex h-12 w-12 items-center justify-center rounded-full ring-1 ring-inset ring-black/15 transition-[transform,background-color,color,box-shadow] duration-150 ease-out-strong active:scale-95 disabled:cursor-not-allowed disabled:opacity-30 [@media(hover:hover)]:hover:bg-black [@media(hover:hover)]:hover:text-white disabled:[@media(hover:hover)]:hover:bg-transparent disabled:[@media(hover:hover)]:hover:text-black"
+
+  const specPill = (active: boolean) =>
+    `flex h-11 shrink-0 items-center rounded-full px-5 text-sm font-semibold transition-[transform,background-color,color,box-shadow] duration-150 ease-out-strong active:scale-[0.97] ${
+      active
+        ? "bg-signal text-black"
+        : "text-black/70 ring-1 ring-inset ring-black/15 [@media(hover:hover)]:hover:bg-black [@media(hover:hover)]:hover:text-white [@media(hover:hover)]:hover:ring-black"
+    }`
+
+  return (
+    <div className="bg-[var(--paper)] pb-24 pt-[6.5rem] font-display text-[var(--ink)] sm:pt-[7rem]">
+      <div className="mx-auto max-w-[1500px] px-4 sm:px-8 lg:px-12">
+        {/* ------------------------------------------------------- breadcrumb */}
+        <nav aria-label="Breadcrumb" className="mb-6 text-sm text-black/60">
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <li>
+              <Link to={`${base}/Category/all`} className="underline-offset-4 hover:text-black hover:underline">
+                Shop
+              </Link>
+            </li>
+            {category && (
+              <>
+                <li aria-hidden="true">/</li>
+                <li>
+                  <Link
+                    to={`${base}/Category/${category.CategoryId}`}
+                    className="underline-offset-4 hover:text-black hover:underline"
+                  >
+                    {category.CategoryName}
+                  </Link>
+                </li>
+              </>
+            )}
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="font-medium text-black">
+              {device.DeviceName}
+            </li>
+          </ol>
+        </nav>
+
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+          {/* ---------------------------------------------------------- gallery */}
+          <div
+            onKeyDown={(event) => {
+              if (!many) return
+              if (event.key === "ArrowRight") go(1)
+              if (event.key === "ArrowLeft") go(-1)
+            }}
+          >
+            <div className="relative aspect-[5/4] overflow-hidden rounded-[2rem] bg-white ring-1 ring-black/[0.06]">
+              {images.length > 0 ? (
+                <motion.div
+                  key={`${device.DeviceId}-${index}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+                  className="absolute inset-0"
+                >
+                  <DeviceImage
+                    src={optimizeImage(images[index], 1100, { resize: true })}
+                    alt={device.DeviceName}
+                    label={device.DeviceName}
+                    eager
+                    className="h-full w-full object-cover"
+                  />
+                </motion.div>
+              ) : (
+                <DeviceImage alt={device.DeviceName} label={device.DeviceName} className="h-full w-full" />
+              )}
+
+              {many && (
+                <>
+                  <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className={`${round} absolute left-4 top-1/2 -translate-y-1/2 bg-white/90 ring-0`}>
+                    <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={() => go(1)} aria-label="Next photo" className={`${round} absolute right-4 top-1/2 -translate-y-1/2 bg-white/90 ring-0`}>
+                    <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+                  </button>
+                  <p className="absolute bottom-4 right-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium tabular-nums">
+                    {index + 1} / {images.length}
+                  </p>
+                </>
+              )}
+            </div>
+
+            {many && (
+              <ul className="mt-4 flex gap-3 overflow-x-auto py-1">
+                {images.map((src, i) => (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      onClick={() => setIndex(i)}
+                      aria-label={`Show photo ${i + 1}`}
+                      aria-current={i === index}
+                      className={`block h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-2xl bg-white transition-[opacity,box-shadow] duration-200 ease-out-strong ${
+                        i === index
+                          ? "ring-2 ring-black ring-offset-2 ring-offset-[var(--paper)]"
+                          : "opacity-60 ring-1 ring-black/10 [@media(hover:hover)]:hover:opacity-100"
+                      }`}
+                    >
+                      <DeviceImage
+                        src={optimizeImage(src, 200, { resize: true })}
+                        alt=""
+                        label={device.DeviceName}
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* ------------------------------------------------------- purchase */}
+          <div className="min-w-0">
+            <p className="text-[15px] text-black/60">{device.Brand}</p>
+            <h1 className="mt-1 text-balance text-[clamp(2.2rem,4.6vw,4rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
+              {device.DeviceName}
+            </h1>
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <p className="text-[clamp(2rem,3.4vw,2.75rem)] font-semibold leading-none tracking-[-0.035em]">
+                {money(device.Price)}
+              </p>
+              <p className="flex items-center gap-2 text-[15px] font-medium">
+                <span
+                  aria-hidden="true"
+                  className={`h-2.5 w-2.5 rounded-full ring-1 ring-black/20 ${soldOut ? "bg-transparent" : "bg-signal"}`}
+                />
+                {soldOut ? "Sold out" : lowStock ? `Only ${device.Quantity} left` : "In stock"}
+              </p>
+            </div>
+
+            <p className="mt-5 max-w-[60ch] text-[15px] leading-7 text-black/70">{device.Description}</p>
+
+            <dl className="mt-6">
+              <Fact label="Condition">{device.Condition}</Fact>
+              <Fact label="Model">{device.Model}</Fact>
+              <Fact label="Delivery">Fast delivery</Fact>
+              <Fact label="Warranty">1 year warranty</Fact>
+              {device.Price > 1000 && <Fact label="Shipping">Free shipping</Fact>}
+            </dl>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                disabled={soldOut}
+                onClick={() => addToCart(device.DeviceId)}
+                className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-black text-base font-semibold text-white transition-[transform,background-color,color] duration-150 ease-out-strong active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 [@media(hover:hover)]:hover:bg-signal [@media(hover:hover)]:hover:text-black disabled:[@media(hover:hover)]:hover:bg-black disabled:[@media(hover:hover)]:hover:text-white"
+              >
+                {soldOut ? "Sold out" : quantity > 0 ? "Add another" : "Add to bag"}
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleWishlist(device.DeviceId)}
+                aria-pressed={saved}
+                aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ring-black/15 transition-[transform,background-color] duration-150 ease-out-strong active:scale-95 [@media(hover:hover)]:hover:bg-black/[0.05]"
+              >
+                <Heart className={`h-5 w-5 transition-colors duration-150 ${saved ? "fill-black" : ""}`} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* in the bag: the stepper only appears once there is something to change */}
+            {quantity > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                className="mt-4 flex items-center justify-between gap-4 rounded-full bg-signal-wash px-3 py-2 ring-1 ring-inset ring-signal-ink/30"
+              >
+                <p className="flex items-center gap-2 pl-3 text-[15px] font-semibold text-signal-ink">
+                  <Check className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+                  In your bag
+                </p>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => changeQuantity(-1)}
+                    disabled={quantity <= 1}
+                    aria-label="Decrease quantity"
+                    className={`${round} h-11 w-11 bg-white`}
+                  >
+                    <Minus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  </button>
+                  <span className="min-w-6 text-center text-lg font-semibold tabular-nums" aria-live="polite">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => changeQuantity(1)}
+                    aria-label="Increase quantity"
+                    className={`${round} h-11 w-11 bg-white`}
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </div>
+        </div>
+
+        {/* ---------------------------------------------------- specifications */}
+        {Object.keys(groupedSpecs).length > 0 && (
+          <section className="mt-20 sm:mt-24" aria-labelledby="specs">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <h2 id="specs" className="text-balance text-[clamp(2rem,4.4vw,3.75rem)] font-semibold leading-[1] tracking-[-0.04em]">
+                Full <span className="font-normal italic text-black/50">specifications.</span>
+              </h2>
+              {Object.keys(groupedSpecs).length > 1 && (
+                <ul className="flex flex-wrap gap-2">
+                  {Object.keys(groupedSpecs).map((group) => (
+                    <li key={group}>
+                      <button
+                        type="button"
+                        aria-pressed={activeSpec === group}
+                        onClick={() => setActiveSpec(activeSpec === group ? null : group)}
+                        className={specPill(activeSpec === group)}
+                      >
+                        {group}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+              {Object.entries(groupedSpecs).map(([group, specs]) => (
+                <div
+                  key={group}
+                  className={`transition-opacity duration-200 ease-out-strong ${Object.keys(groupedSpecs).length === 1 ? "md:col-span-2 lg:col-span-3" : ""} ${activeSpec && activeSpec !== group ? "opacity-30" : ""}`}
+                >
+                  <h3 className="mb-1 text-lg font-semibold tracking-[-0.02em]">{group}</h3>
+                  <dl className={Object.keys(groupedSpecs).length === 1 ? "md:columns-2 md:gap-x-12" : undefined}>
+                    {specs.map(({ key, value }) => (
+                      <Fact key={key} label={(key.replace(/_/g, " ").replace(group, "").trim() || group).replace(/^./, (ch) => ch.toUpperCase())}>
+                        <span className="break-words">{specValue(value)}</span>
+                      </Fact>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  )
 }
