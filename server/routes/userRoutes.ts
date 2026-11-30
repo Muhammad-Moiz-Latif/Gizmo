@@ -69,16 +69,18 @@ router.get(
   "/AdminDashboard/getData",
   wrap(async (req, res) => {
     // Counts and a SUM instead of loading three whole tables into memory.
-    const [userCount, deviceCount, orderCount, revenue] = await Promise.all([
+    const [userCount, deviceCount, orderCount, revenue, recentUsers] = await Promise.all([
       prisma.user.count(),
       prisma.device.count(),
       prisma.order.count(),
       prisma.order.aggregate({ _sum: { totalPrice: true } }),
+      prisma.user.findMany({ take: 3, select: { id: true, username: true } }),
     ]);
     res.status(200).json({
       userCount,
       deviceCount,
       orderCount,
+      recentUsers,
       totalPrice: revenue._sum.totalPrice ?? 0,
     });
   })

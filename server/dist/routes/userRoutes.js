@@ -60,16 +60,18 @@ exports.router.get("/status", (req, res) => {
 exports.router.get("/AdminDashboard/getData", (0, http_1.wrap)(async (req, res) => {
     var _a;
     // Counts and a SUM instead of loading three whole tables into memory.
-    const [userCount, deviceCount, orderCount, revenue] = await Promise.all([
+    const [userCount, deviceCount, orderCount, revenue, recentUsers] = await Promise.all([
         prisma_1.prisma.user.count(),
         prisma_1.prisma.device.count(),
         prisma_1.prisma.order.count(),
         prisma_1.prisma.order.aggregate({ _sum: { totalPrice: true } }),
+        prisma_1.prisma.user.findMany({ take: 3, select: { id: true, username: true } }),
     ]);
     res.status(200).json({
         userCount,
         deviceCount,
         orderCount,
+        recentUsers,
         totalPrice: (_a = revenue._sum.totalPrice) !== null && _a !== void 0 ? _a : 0,
     });
 }));
