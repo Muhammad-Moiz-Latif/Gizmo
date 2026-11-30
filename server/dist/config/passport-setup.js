@@ -3,20 +3,21 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+const crypto_1 = __importDefault(require("crypto"));
 const passport_1 = __importDefault(require("passport"));
 const dotenv_1 = __importDefault(require("dotenv"));
-const userRoutes_1 = require("../routes/userRoutes");
+const prisma_1 = require("../lib/prisma");
 dotenv_1.default.config();
 const clientID = process.env.clientID;
 const clientSecret = process.env.clientSecret;
-const GoogleStrategy = require('passport-google-oauth20').Strategy;
+const GoogleStrategy = require("passport-google-oauth20").Strategy;
 passport_1.default.serializeUser((user, done) => {
     done(null, user.id);
 });
 passport_1.default.deserializeUser(async (id, done) => {
     try {
         // Find the user by ID when deserializing
-        const user = await userRoutes_1.prisma.user.findUnique({
+        const user = await prisma_1.prisma.user.findUnique({
             where: { id: id },
         });
         // If user is found, pass it to done
@@ -24,7 +25,7 @@ passport_1.default.deserializeUser(async (id, done) => {
             done(null, user);
         }
         else {
-            done(new Error('User not found'));
+            done(new Error("User not found"));
         }
     }
     catch (error) {
@@ -39,46 +40,38 @@ passport_1.default.use(new GoogleStrategy({
 //@ts-ignore
 async (accessToken, refreshToken, profile, done) => {
     try {
+        const email = profile.emails[0].value;
         // Check if the user already exists in the database by their email
-        const existingUser = await userRoutes_1.prisma.user.findUnique({
+        const existingUser = await prisma_1.prisma.user.findUnique({
             where: {
-                identifier: profile.emails[0].value, // Use Google account's email as identifier
-            }
+                identifier: email, // Use Google account's email as identifier
+            },
         });
-        console.log(profile.emails[0].value);
         if (existingUser) {
-            // If the user exists, continue with this user
-            console.log('User already exists: ', existingUser);
             return done(null, existingUser); // Pass the existing user to Passport
         }
-        else {
-            // Generate a unique username if the user doesn't exist
-            let username = profile.displayName;
-            // Create a new user if they don't exist
-            const newUser = await userRoutes_1.prisma.user.create({
-                data: {
-                    username: username, // Ensure unique username
-                    password: generateRandomPassword(12), // Generate random password
-                    identifier: profile.emails[0].value, // Store user's email as identifier
-                    authType: 'GOOGLEID', // Set auth type to 'GOOGLE'
-                    img: profile.photos[0].value
-                }
-            });
-            console.log('New user created: ', newUser);
-            return done(null, newUser); // Pass the new user to Passport
-        }
+        // Create a new user if they don't exist
+        const newUser = await prisma_1.prisma.user.create({
+            data: {
+                username: profile.displayName,
+                password: generateRandomPassword(12), // Generate random password
+                identifier: email, // Store user's email as identifier
+                authType: "GOOGLEID", // Set auth type to 'GOOGLE'
+                img: profile.photos[0].value,
+            },
+        });
+        return done(null, newUser); // Pass the new user to Passport
     }
     catch (error) {
-        console.log('Error during Google strategy: ', error);
+        console.error("Error during Google strategy: ", error);
         return done(error); // Handle errors gracefully
     }
 }));
 function generateRandomPassword(length) {
-    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+[]{}|;:,.<>?';
-    let password = '';
+    const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+[]{}|;:,.<>?";
+    let password = "";
     for (let i = 0; i < length; i++) {
-        const randomIndex = Math.floor(Math.random() * characters.length);
-        password += characters[randomIndex];
+        password += characters[crypto_1.default.randomInt(characters.length)];
     }
     return password;
 }
