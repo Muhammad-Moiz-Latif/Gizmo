@@ -1,511 +1,460 @@
-"use client"
-
-import { useEffect, useState } from "react"
-import {
-  Mail,
-  Calendar,
-  CreditCard,
-  Edit,
-  LogOut,
-  ShoppingBag,
-  Heart,
-  ChevronRight,
-  Package,
-  ArrowUpRight,
-  Settings,
-} from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
+import { useSelector } from "react-redux"
+import { Link, useNavigate, useParams } from "react-router-dom"
 import { motion } from "framer-motion"
-import { api } from "@/utils/api";
-import { NavLink, useNavigate, useParams } from "react-router-dom"
+import { ArrowUpRight, Check, Heart, LogOut } from "lucide-react"
 import toast from "react-hot-toast"
+import { api } from "@/utils/api"
+import { optimizeImage } from "@/utils/image"
+import { useCartWishlist } from "@/hooks/useCartWishlist"
+import type { RootState } from "../state/store"
 import { getAvatarUrl, handleAvatarError } from "../utils/avatar"
+import { DeviceImage } from "../components/landing/DeviceImage"
+
+interface Transaction {
+  TransactionId: string
+  price: number
+  paymentStatus: string
+  createdAt: string
+  sessionId: string
+}
+
+interface UserInfo {
+  username: string
+  identifier: string
+  authType: string
+  img: string
+  createdAt: string
+  transactions?: Transaction[]
+  WishListDevices?: string[]
+}
+
+type TabId = "overview" | "transactions" | "wishlist" | "settings"
+
+const money = (amount: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount)
+
+const longDate = (value: string) =>
+  new Date(value).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+
+const shortDate = (value: string) =>
+  new Date(value).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })
+
+const rise = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.28, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] },
+}
+
+/** One ruled row: a label on the left, its value on the right. */
+function LedgerRow({ label, value, large = false }: { label: string; value: string; large?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-6 border-t border-black/15 py-4 last:border-b sm:py-5">
+      <dt className="text-[15px] text-black/60">{label}</dt>
+      <dd
+        className={`min-w-0 truncate text-right font-semibold ${
+          large ? "text-[clamp(1.75rem,3.4vw,2.75rem)] leading-none tracking-[-0.035em]" : "text-[15px]"
+        }`}
+      >
+        {value}
+      </dd>
+    </div>
+  )
+}
+
+const COLUMNS = "sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.9fr)]"
+
+function TransactionRows({ items }: { items: Transaction[] }) {
+  return (
+    <div className="max-w-4xl">
+      {/* column labels (the rows stack on phones, where they are not needed) */}
+      <div
+        aria-hidden="true"
+        className={`hidden gap-x-8 border-t border-black/15 pb-3 pt-4 text-sm text-black/60 sm:grid ${COLUMNS}`}
+      >
+        <span>Transaction</span>
+        <span>Date</span>
+        <span>Status</span>
+        <span>Amount</span>
+      </div>
+      <ul>
+        {items.map((t) => (
+          <li
+            key={t.TransactionId}
+            className={`grid grid-cols-[1fr_auto] items-center gap-x-8 gap-y-1 border-t border-black/15 py-4 last:border-b sm:py-5 ${COLUMNS}`}
+          >
+            <p className="text-[17px] font-semibold tracking-[-0.02em]">
+              <span className="text-black/60">#</span>
+              {t.TransactionId.slice(0, 8)}
+            </p>
+            <p className="order-3 text-[15px] text-black/70 sm:order-none">{shortDate(t.createdAt)}</p>
+            <p className="order-2 flex items-center gap-2 text-[15px] font-medium sm:order-none">
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 rounded-full ring-1 ring-black/20 ${t.paymentStatus === "COMPLETED" ? "bg-signal" : "bg-transparent"}`}
+              />
+              {{ COMPLETED: "Paid", PENDING: "Pending", FAILED: "Failed" }[t.paymentStatus] ?? t.paymentStatus}
+            </p>
+            <p className="text-[17px] font-semibold tracking-[-0.02em] sm:text-left">{money(t.price)}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 export default function UserProfile() {
-  const { UserId } = useParams();
-  const [activeTab, setActiveTab] = useState<string>("overview")
-  const [userData, setUserData] = useState<any>(null)
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
+  const { UserId } = useParams()
+  const navigate = useNavigate()
+  const [tab, setTab] = useState<TabId>("overview")
+  const [user, setUser] = useState<UserInfo | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  // Format currency
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount)
-  }
-
-  // Format date
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
-    return date.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    })
-  }
-
-  // Calculate total spent from transactions
-  const calculateTotalSpent = (transactions: any[]) => {
-    return transactions.reduce((total, transaction) => total + transaction.price, 0)
-  }
-
-  // Calculate average order value
-  const calculateAverageOrder = (transactions: any[]) => {
-    if (transactions.length === 0) return 0
-    return calculateTotalSpent(transactions) / transactions.length
-  }
+  const devices = useSelector((state: RootState) => state.device.devices)
+  const wishlistIds = useSelector((state: RootState) => state.wishList.list)
+  const { toggleWishlist, addToCart, cartQuantity } = useCartWishlist()
 
   useEffect(() => {
-    window.scroll(0, 0);
+    window.scroll(0, 0)
+    let cancelled = false
     async function getData() {
       try {
         setLoading(true)
         const response = await api.get(`/UserDashboard/${UserId}`)
-        if (response && response.data) {
-          setUserData(response.data.UserInfo);
-        }
+        if (!cancelled && response?.data) setUser(response.data.UserInfo)
       } catch (error) {
         console.error("Error fetching user data:", error)
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
-
-    if (UserId) {
-      getData()
+    if (UserId) getData()
+    else setLoading(false)
+    return () => {
+      cancelled = true
     }
-  }, [])
+  }, [UserId])
+
+  const transactions = useMemo(
+    () => [...(user?.transactions ?? [])].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
+    [user]
+  )
+  const totalSpent = transactions.reduce((sum, t) => sum + t.price, 0)
+  const average = transactions.length > 0 ? totalSpent / transactions.length : 0
+
+  // Saved devices as real devices (live list from the store, so removing one updates here at once).
+  const saved = useMemo(() => {
+    const catalogue = Array.isArray(devices) ? devices : []
+    return wishlistIds
+      .map((id) => catalogue.find((d) => d.DeviceId === id))
+      .filter((d): d is (typeof catalogue)[number] => Boolean(d))
+  }, [devices, wishlistIds])
+
+  function handleSignOut() {
+    toast.success("Signed out successfully")
+    localStorage.removeItem("Cart")
+    localStorage.removeItem("WishList")
+    setTimeout(() => {
+      navigate("/dashboard", { replace: true })
+      window.location.reload()
+    }, 1000)
+  }
+
+  const base = `/dashboard/${UserId}`
+  const pill = (active: boolean) =>
+    `flex h-11 shrink-0 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-[transform,background-color,color,box-shadow] duration-150 ease-out-strong active:scale-[0.97] ${
+      active
+        ? "bg-signal text-black"
+        : "text-black/70 ring-1 ring-inset ring-black/15 [@media(hover:hover)]:hover:bg-black [@media(hover:hover)]:hover:text-white [@media(hover:hover)]:hover:ring-black"
+    }`
+
+  const shell = "bg-[var(--paper)] pb-24 pt-[6.5rem] font-display text-[var(--ink)] sm:pt-[7rem]"
+  const wrap = "mx-auto max-w-[1500px] px-4 sm:px-8 lg:px-12"
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f7f7f5]">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-black/10 border-t-black"></div>
+      <div className={`${shell} min-h-[80vh]`} aria-busy="true">
+        <div className={wrap}>
+          <div className="flex items-center gap-6">
+            <div className="h-28 w-28 animate-pulse rounded-full bg-black/[0.06]" />
+            <div className="space-y-3">
+              <div className="h-12 w-72 animate-pulse rounded-full bg-black/[0.06]" />
+              <div className="h-4 w-56 animate-pulse rounded-full bg-black/[0.06]" />
+            </div>
+          </div>
+        </div>
       </div>
     )
   }
 
-  if (!userData) {
+  if (!user) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-[#f7f7f5] text-center">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/30">Gizmo</span>
-        <h2 className="text-2xl font-semibold tracking-[-0.03em]">User not found</h2>
-        <p className="text-sm text-black/45">The requested profile could not be found.</p>
+      <div className={`${shell} min-h-[80vh]`}>
+        <div className={wrap}>
+          <h1 className="text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
+            User not found{" "}
+            <span className="font-normal italic text-black/50">on this shelf.</span>
+          </h1>
+          <p className="mt-4 text-black/60">The requested profile could not be found.</p>
+          <Link to="/dashboard" className={`${pill(true)} mt-6 w-fit`}>
+            Back to the shop
+          </Link>
+        </div>
       </div>
     )
   }
 
-  function handleSignOut() {
-    toast.success("Signed out successfully");
-    localStorage.removeItem('Cart');
-    localStorage.removeItem('WishList');
-    setTimeout(() => {
-      navigate('/dashboard', { replace: true })
-      window.location.reload();
-    }, 1000);
-  }
-
-  const totalSpent = calculateTotalSpent(userData.transactions || [])
-  const averageOrder = calculateAverageOrder(userData.transactions || [])
-  const memberSince = userData.createdAt ? formatDate(userData.createdAt) : "N/A"
-
-  const tabs = [
+  const isGoogle = user.authType === "GOOGLEID"
+  const tabs: { id: TabId; label: string; count?: number }[] = [
     { id: "overview", label: "Overview" },
-    { id: "transactions", label: "Transactions" },
-    { id: "wishlist", label: "Wishlist" },
+    { id: "transactions", label: "Transactions", count: transactions.length },
+    { id: "wishlist", label: "Wishlist", count: wishlistIds.length },
     { id: "settings", label: "Settings" },
   ]
 
   return (
-    <div className="min-h-screen bg-[#f7f7f5] font-roboto text-black">
-      {/* =====================================================
-          HERO
-      ===================================================== */}
-      <section className="relative overflow-hidden bg-black py-16 text-white sm:py-20">
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/60" />
-        <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap text-[18vw] font-black leading-none tracking-[-0.08em] text-white/[0.035]">
-          GIZMO
-        </div>
-
-        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-8 lg:px-14">
-          <div className="flex flex-col items-center gap-8 md:flex-row md:items-start">
-            <div className="relative">
-              <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white/90 bg-white/10">
-                <img
-                  src={getAvatarUrl(userData.img)}
-                  onError={handleAvatarError}
-                  alt={userData.username}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <button className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-black bg-white text-black transition-colors hover:bg-black hover:text-white">
-                <Edit className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="text-center md:text-left">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-white/40">Account</span>
-              <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">{userData.username}</h1>
-
-              <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-white/50 md:justify-start">
-                <div className="flex items-center gap-2">
-                  <Mail className="h-3.5 w-3.5" />
-                  <span>{userData.identifier}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>Member since {memberSince}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="md:ml-auto">
-              <button
-                className="flex h-11 items-center gap-2 rounded-full border border-white/25 px-5 text-[13px] font-semibold text-white transition-all duration-300 hover:bg-white hover:text-black"
-                onClick={handleSignOut}
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign out
-              </button>
+    <div className={shell}>
+      <div className={wrap}>
+        {/* ------------------------------------------------------------ header */}
+        <header className="flex flex-col gap-6 pb-6 sm:flex-row sm:items-end sm:justify-between sm:pb-8">
+          <div className="flex min-w-0 items-center gap-5 sm:gap-7">
+            <img
+              src={getAvatarUrl(user.img)}
+              onError={handleAvatarError}
+              referrerPolicy="no-referrer"
+              alt={`${user.username}'s profile picture`}
+              className="h-24 w-24 shrink-0 rounded-full bg-black/[0.06] object-cover ring-1 ring-black/10 sm:h-32 sm:w-32"
+            />
+            <div className="min-w-0">
+              <h1 className="text-balance text-[clamp(2.2rem,5.6vw,4.75rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
+                <span className="break-words">{user.username}</span>
+              </h1>
+              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-black/60">
+                <span className="truncate">{user.identifier}</span>
+                <span aria-hidden="true">·</span>
+                <span>Member since {longDate(user.createdAt)}</span>
+                <span aria-hidden="true">·</span>
+                <span>{isGoogle ? "Signed in with Google" : "Signed in with email"}</span>
+              </p>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* =====================================================
-          TABS
-      ===================================================== */}
-      <section className="border-b border-black/[0.06] bg-[#f7f7f5]">
-        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-8 lg:px-14">
-          <div className="flex flex-wrap gap-2.5">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                className={`rounded-full px-5 py-2.5 text-[13px] font-semibold uppercase tracking-[0.1em] transition-all duration-300 ${activeTab === tab.id
-                  ? "bg-black text-white shadow-[0_10px_25px_rgba(0,0,0,0.18)]"
-                  : "border border-black/10 bg-white text-black/60 hover:border-black/25 hover:text-black"
-                  }`}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                {tab.label}
-              </button>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="flex h-12 shrink-0 items-center gap-2 self-start rounded-full px-6 text-sm font-semibold ring-1 ring-inset ring-black/15 transition-[transform,background-color,color,box-shadow] duration-150 ease-out-strong active:scale-[0.97] sm:self-auto [@media(hover:hover)]:hover:bg-black [@media(hover:hover)]:hover:text-white"
+          >
+            <LogOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            Sign out
+          </button>
+        </header>
+
+        {/* -------------------------------------------------------------- tabs */}
+        <nav aria-label="Account sections" className="-mx-4 mb-10 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
+          <ul className="flex gap-2 border-t border-black/15 pt-4">
+            {tabs.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  aria-current={tab === t.id ? "page" : undefined}
+                  onClick={() => setTab(t.id)}
+                  className={pill(tab === t.id)}
+                >
+                  {t.label}
+                  {t.count !== undefined ? <span className="text-xs tabular-nums opacity-60">{t.count}</span> : null}
+                </button>
+              </li>
             ))}
-          </div>
-        </div>
-      </section>
+          </ul>
+        </nav>
 
-      {/* =====================================================
-          CONTENT
-      ===================================================== */}
-      <section className="py-14 sm:py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-8 lg:px-14">
-          {activeTab === "overview" && (
-            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-              {/* Account Statistics */}
-              <div className="mb-12">
-                <div className="mb-6 flex items-center gap-3">
-                  <span className="h-px w-8 bg-black/25" />
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/40">
-                    Account statistics
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-                  <div className="rounded-[2rem] border border-black/[0.06] bg-white p-6">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-[13px] text-black/45">Total transactions</p>
-                        <h3 className="mt-1 text-3xl font-bold tracking-[-0.03em]">{userData.transactions?.length || 0}</h3>
-                      </div>
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black">
-                        <Package className="h-5 w-5 text-white" />
-                      </div>
-                    </div>
-                    <div className="mt-4 border-t border-black/[0.06] pt-4">
-                      <p className="text-[13px] text-black/40">Completed purchases</p>
-                    </div>
-                  </div>
+        {/* ---------------------------------------------------------- overview */}
+        {tab === "overview" && (
+          <motion.div key="overview" {...rise} className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-16">
+            <section aria-labelledby="totals">
+              <h2 id="totals" className="mb-4 text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold tracking-[-0.035em]">
+                Your totals
+              </h2>
+              <dl>
+                <LedgerRow label="Transactions" value={String(transactions.length)} large />
+                <LedgerRow label="Total spent" value={money(totalSpent)} large />
+                <LedgerRow label="Average transaction" value={money(average)} large />
+              </dl>
 
-                  <div className="rounded-[2rem] border border-black/[0.06] bg-white p-6">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-[13px] text-black/45">Total spent</p>
-                        <h3 className="mt-1 text-3xl font-bold tracking-[-0.03em]">{formatCurrency(totalSpent)}</h3>
-                      </div>
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black">
-                        <CreditCard className="h-5 w-5 text-white" />
-                      </div>
-                    </div>
-                    <div className="mt-4 border-t border-black/[0.06] pt-4">
-                      <p className="text-[13px] text-black/40">Across all transactions</p>
-                    </div>
-                  </div>
-
-                  <div className="rounded-[2rem] border border-black/[0.06] bg-white p-6">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-[13px] text-black/45">Average transaction</p>
-                        <h3 className="mt-1 text-3xl font-bold tracking-[-0.03em]">{formatCurrency(averageOrder)}</h3>
-                      </div>
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black">
-                        <ShoppingBag className="h-5 w-5 text-white" />
-                      </div>
-                    </div>
-                    <div className="mt-4 border-t border-black/[0.06] pt-4">
-                      <p className="text-[13px] text-black/40">Per transaction value</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Wishlist Summary */}
-              <div className="mb-12">
-                <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-black p-7 text-white sm:p-9">
-                  <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border border-white/[0.06]" />
-                  <div className="pointer-events-none absolute -right-10 -top-10 h-48 w-48 rounded-full border border-white/[0.06]" />
-
-                  <div className="relative flex flex-col items-center justify-between gap-6 md:flex-row">
-                    <div className="text-center md:text-left">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/40">
-                        Wishlist status
-                      </span>
-                      <h3 className="mt-2 flex items-center justify-center gap-2.5 text-2xl font-semibold tracking-[-0.03em] md:justify-start">
-                        <Heart className="h-5 w-5" />
-                        {userData.WishListDevices?.length || 0} items saved
-                      </h3>
-                      <p className="mt-2 text-sm text-white/45">
-                        Devices you've saved for later, all in one place.
-                      </p>
-                    </div>
-                    <NavLink
-                      to={UserId == undefined ? "/dashboard/wishlist" : `/dashboard/${UserId}/wishlist`}
-                      className="group flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-6 text-[13px] font-semibold text-black transition-all duration-300 hover:-translate-y-0.5"
-                    >
-                      View wishlist
-                      <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:rotate-45" />
-                    </NavLink>
-                  </div>
-                </div>
-              </div>
-
-              {/* Recent Transactions */}
-              <div>
-                <div className="mb-6 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="h-px w-8 bg-black/25" />
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/40">
-                      Recent transactions
-                    </span>
-                  </div>
-                  <button
-                    className="flex items-center gap-1 text-[13px] font-semibold text-black/60 transition-colors hover:text-black"
-                    onClick={() => setActiveTab("transactions")}
-                  >
-                    View all <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  {userData.transactions?.slice(0, 3).map((transaction: any) => (
-                    <div key={transaction.TransactionId} className="rounded-2xl border border-black/[0.06] bg-white p-5">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-[15px] font-semibold tracking-[-0.01em]">
-                          Transaction #{transaction.TransactionId.substring(0, 8)}
-                        </h3>
-                        <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-emerald-700">
-                          {transaction.paymentStatus}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex justify-between text-[13px]">
-                        <span className="text-black/40">{formatDate(transaction.createdAt)}</span>
-                        <span className="font-medium">{formatCurrency(transaction.price)}</span>
-                      </div>
-                      <div className="mt-3 border-t border-black/[0.06] pt-3">
-                        <span className="text-[12px] text-black/35">
-                          Session: {transaction.sessionId.substring(0, 15)}...
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {activeTab === "transactions" && (
-            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-              <div className="mb-6 flex items-center gap-3">
-                <span className="h-px w-8 bg-black/25" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/40">
-                  Transaction history
-                </span>
-              </div>
-
-              {userData.transactions?.length > 0 ? (
-                <div className="space-y-3">
-                  {userData.transactions.map((transaction: any) => (
-                    <div key={transaction.TransactionId} className="rounded-2xl border border-black/[0.06] bg-white p-5">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-[15px] font-semibold tracking-[-0.01em]">
-                          Transaction #{transaction.TransactionId.substring(0, 8)}
-                        </h3>
-                        <span className="rounded-full bg-emerald-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-emerald-700">
-                          {transaction.paymentStatus}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex justify-between text-[13px]">
-                        <span className="text-black/40">{formatDate(transaction.createdAt)}</span>
-                        <span className="font-medium">{formatCurrency(transaction.price)}</span>
-                      </div>
-                      <div className="mt-3 flex items-center justify-between border-t border-black/[0.06] pt-3">
-                        <span className="text-[12px] text-black/35">
-                          Session: {transaction.sessionId.substring(0, 15)}...
-                        </span>
-                        <button className="text-[13px] font-semibold text-black/60 underline underline-offset-4 transition-colors hover:text-black">
-                          View details
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-col items-center rounded-[2rem] border border-black/[0.06] bg-white py-16 text-center">
-                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-black/10 bg-[#fafaf9]">
-                    <ShoppingBag className="h-6 w-6 text-black/30" />
-                  </div>
-                  <h3 className="text-lg font-semibold tracking-[-0.02em]">No transactions yet</h3>
-                  <p className="mt-1 text-sm text-black/45">You haven't made any purchases yet.</p>
-                </div>
-              )}
-            </motion.div>
-          )}
-
-          {activeTab === "wishlist" && (
-            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-              <div className="mb-6 flex items-center gap-3">
-                <span className="h-px w-8 bg-black/25" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/40">Your wishlist</span>
-              </div>
-
-              {userData.WishListDevices?.length > 0 ? (
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  {userData.WishListDevices.map((deviceId: string) => (
-                    <div key={deviceId} className="rounded-2xl border border-black/[0.06] bg-white p-5">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h3 className="text-[15px] font-semibold tracking-[-0.01em]">
-                            Device ID: {deviceId.substring(0, 8)}...
-                          </h3>
-                          <p className="mt-1 text-[13px] text-black/40">Added to wishlist</p>
-                        </div>
-                        <button className="flex h-9 w-9 items-center justify-center rounded-full border border-black/10 text-black/50 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-500">
-                          <Heart className="h-4 w-4 fill-current" />
-                        </button>
-                      </div>
-                      <div className="mt-4 flex items-center justify-between border-t border-black/[0.06] pt-3">
-                        <button className="text-[13px] font-semibold text-black/60 underline underline-offset-4 transition-colors hover:text-black">
-                          View device
-                        </button>
-                        <button className="rounded-full bg-black px-4 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-zinc-800">
-                          Add to cart
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-col items-center rounded-[2rem] border border-black/[0.06] bg-white py-16 text-center">
-                  <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-black/10 bg-[#fafaf9]">
-                    <Heart className="h-6 w-6 text-black/30" />
-                  </div>
-                  <h3 className="text-lg font-semibold tracking-[-0.02em]">Your wishlist is empty</h3>
-                  <p className="mt-1 text-sm text-black/45">Save items to find them easily later.</p>
-                </div>
-              )}
-            </motion.div>
-          )}
-
-          {activeTab === "settings" && (
-            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-              <div className="mb-6 flex items-center gap-3">
-                <span className="h-px w-8 bg-black/25" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-black/40">
-                  Account settings
-                </span>
-              </div>
-
-              <div className="mb-5 rounded-[2rem] border border-black/[0.06] bg-white p-6 sm:p-7">
-                <h3 className="mb-5 text-lg font-semibold tracking-[-0.02em]">Personal information</h3>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div>
-                      <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.25em] text-black/40">
-                        Username
-                      </label>
-                      <input
-                        type="text"
-                        className="w-full rounded-xl border border-black/10 bg-[#fafaf9] px-4 py-2.5 text-[14px] text-black/70 outline-none"
-                        value={userData.username}
-                        readOnly
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.25em] text-black/40">
-                        Email
-                      </label>
-                      <input
-                        type="email"
-                        className="w-full rounded-xl border border-black/10 bg-[#fafaf9] px-4 py-2.5 text-[14px] text-black/70 outline-none"
-                        value={userData.identifier}
-                        readOnly
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.25em] text-black/40">
-                      Authentication type
-                    </label>
-                    <input
-                      type="text"
-                      className="w-full rounded-xl border border-black/10 bg-[#fafaf9] px-4 py-2.5 text-[14px] text-black/70 outline-none"
-                      value={userData.authType}
-                      readOnly
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-6 flex justify-end">
-                  <button className="flex h-11 items-center gap-2 rounded-full bg-black px-5 text-[13px] font-semibold text-white transition-colors hover:bg-zinc-800">
-                    <Settings className="h-3.5 w-3.5" />
-                    Edit profile
-                  </button>
-                </div>
-              </div>
-
-              <div className="rounded-[2rem] border border-black/[0.06] bg-white p-6 sm:p-7">
-                <h3 className="mb-5 text-lg font-semibold tracking-[-0.02em]">Account security</h3>
+              <div className="mt-10 flex flex-col items-start justify-between gap-5 rounded-[1.75rem] bg-black p-7 text-white sm:flex-row sm:items-center">
                 <div>
-                  <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.25em] text-black/40">
-                    Password
-                  </label>
-                  <input
-                    type="password"
-                    className="w-full rounded-xl border border-black/10 bg-[#fafaf9] px-4 py-2.5 text-[14px] text-black/70 outline-none"
-                    value="••••••••••"
-                    readOnly
-                  />
+                  <p className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em]">
+                    <Heart className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                    {wishlistIds.length} {wishlistIds.length === 1 ? "device" : "devices"} saved
+                  </p>
+                  <p className="mt-1.5 text-sm text-white/60">Devices you have saved for later, in one place.</p>
                 </div>
-
-                <div className="mt-6 flex justify-end">
-                  <button className="flex h-11 items-center gap-2 rounded-full bg-black px-5 text-[13px] font-semibold text-white transition-colors hover:bg-zinc-800">
-                    Change password
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab("wishlist")}
+                  className="group flex h-12 shrink-0 items-center gap-2 rounded-full bg-signal px-6 text-sm font-semibold text-black transition-[transform,background-color] duration-150 ease-out-strong active:scale-[0.97] [@media(hover:hover)]:hover:bg-white"
+                >
+                  View saved
+                  <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                </button>
               </div>
-            </motion.div>
-          )}
-        </div>
-      </section>
+            </section>
+
+            <section aria-labelledby="recent">
+              <div className="mb-4 flex items-baseline justify-between gap-4">
+                <h2 id="recent" className="text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold tracking-[-0.035em]">
+                  Recent transactions
+                </h2>
+                {transactions.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setTab("transactions")}
+                    className="text-sm font-semibold text-black/60 underline underline-offset-4 transition-colors duration-150 hover:text-black"
+                  >
+                    View all {transactions.length}
+                  </button>
+                )}
+              </div>
+              {transactions.length > 0 ? (
+                <TransactionRows items={transactions.slice(0, 3)} />
+              ) : (
+                <div className="border-t border-b border-black/15 py-12">
+                  <p className="text-xl font-semibold tracking-[-0.03em]">No transactions yet.</p>
+                  <p className="mt-1 text-black/60">Your purchases will be listed here.</p>
+                  <Link to={`${base}/Category/all`} className={`${pill(true)} mt-5 w-fit`}>
+                    Start shopping
+                  </Link>
+                </div>
+              )}
+            </section>
+          </motion.div>
+        )}
+
+        {/* ------------------------------------------------------ transactions */}
+        {tab === "transactions" && (
+          <motion.section key="transactions" {...rise} aria-labelledby="ledger">
+            <h2 id="ledger" className="mb-4 text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold tracking-[-0.035em]">
+              Transaction history
+            </h2>
+            {transactions.length > 0 ? (
+              <TransactionRows items={transactions} />
+            ) : (
+              <div className="border-t border-b border-black/15 py-12">
+                <p className="text-xl font-semibold tracking-[-0.03em]">No transactions yet.</p>
+                <p className="mt-1 text-black/60">When you buy something, it will appear here.</p>
+                <Link to={`${base}/Category/all`} className={`${pill(true)} mt-5 w-fit`}>
+                  Start shopping
+                </Link>
+              </div>
+            )}
+          </motion.section>
+        )}
+
+        {/* ---------------------------------------------------------- wishlist */}
+        {tab === "wishlist" && (
+          <motion.section key="wishlist" {...rise} aria-labelledby="saved">
+            <h2 id="saved" className="mb-6 text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold tracking-[-0.035em]">
+              Saved devices
+            </h2>
+            {saved.length > 0 ? (
+              <ul className="grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {saved.map((device) => {
+                  const inBag = cartQuantity(device.DeviceId)
+                  const soldOut = device.Quantity <= 0
+                  const path = `${base}/Device/${device.DeviceId}`
+                  return (
+                    <li key={device.DeviceId} className="group flex h-full flex-col">
+                      <div className="relative">
+                        <Link
+                          to={path}
+                          aria-label={`${device.DeviceName}, ${money(device.Price)}`}
+                          className="block aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-white ring-1 ring-black/[0.06]"
+                        >
+                          <DeviceImage
+                            src={optimizeImage(device.Images?.[0], 700, { resize: true })}
+                            alt=""
+                            label={device.DeviceName}
+                            className="h-full w-full object-cover transition-transform duration-700 ease-out-strong [@media(hover:hover)]:group-hover:scale-[1.05]"
+                          />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => toggleWishlist(device.DeviceId)}
+                          aria-label={`Remove ${device.DeviceName} from saved devices`}
+                          className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black transition-[transform,background-color] duration-150 ease-out-strong active:scale-95 [@media(hover:hover)]:hover:bg-white"
+                        >
+                          <Heart className="h-[18px] w-[18px] fill-black" strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <div className="mt-4 flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-sm text-black/60">{device.Brand}</p>
+                          <h3
+                            className="mt-0.5 line-clamp-2 min-h-[3.1rem] text-lg font-semibold leading-snug tracking-[-0.02em]"
+                            title={device.DeviceName}
+                          >
+                            <Link to={path} className="[@media(hover:hover)]:hover:text-signal-ink">
+                              {device.DeviceName}
+                            </Link>
+                          </h3>
+                        </div>
+                        <p className="shrink-0 text-lg font-semibold tracking-[-0.02em]">{money(device.Price)}</p>
+                      </div>
+                      <p className="mb-4 mt-1 text-[13px] text-black/60">
+                        {device.Condition}
+                        {soldOut && <span> · Sold out</span>}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={soldOut}
+                        onClick={() => addToCart(device.DeviceId)}
+                        className={`mt-auto flex h-12 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-[transform,background-color,color,box-shadow] duration-150 ease-out-strong active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 ${
+                          inBag > 0
+                            ? "bg-signal-wash text-signal-ink ring-1 ring-inset ring-signal-ink/40"
+                            : "bg-black text-white [@media(hover:hover)]:hover:bg-signal [@media(hover:hover)]:hover:text-black"
+                        }`}
+                      >
+                        {inBag > 0 ? (
+                          <>
+                            <Check className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+                            In bag{inBag > 1 ? ` · ${inBag}` : ""}. Add another
+                          </>
+                        ) : (
+                          "Add to bag"
+                        )}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <div className="border-t border-b border-black/15 py-12">
+                <p className="text-xl font-semibold tracking-[-0.03em]">Nothing saved yet.</p>
+                <p className="mt-1 text-black/60">Tap the heart on any device to keep it here.</p>
+                <Link to={`${base}/Category/all`} className={`${pill(true)} mt-5 w-fit`}>
+                  Browse devices
+                </Link>
+              </div>
+            )}
+          </motion.section>
+        )}
+
+        {/* ---------------------------------------------------------- settings */}
+        {tab === "settings" && (
+          <motion.section key="settings" {...rise} aria-labelledby="details" className="max-w-3xl">
+            <h2 id="details" className="mb-4 text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold tracking-[-0.035em]">
+              Account details
+            </h2>
+            <dl>
+              <LedgerRow label="Username" value={user.username} />
+              <LedgerRow label="Email" value={user.identifier} />
+              <LedgerRow label="Sign-in method" value={isGoogle ? "Google" : "Email and password"} />
+              <LedgerRow label="Member since" value={longDate(user.createdAt)} />
+            </dl>
+          </motion.section>
+        )}
+      </div>
     </div>
   )
 }

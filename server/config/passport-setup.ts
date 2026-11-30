@@ -53,6 +53,13 @@ passport.use(
         });
 
         if (existingUser) {
+          // Keep the Google photo current, and fill it in for an account that signed up
+          // another way and has no picture yet (it used to be copied only for brand-new users).
+          const photo = profile.photos?.[0]?.value;
+          if (photo && photo !== existingUser.img && (existingUser.authType === "GOOGLEID" || !existingUser.img?.trim())) {
+            const updated = await prisma.user.update({ where: { id: existingUser.id }, data: { img: photo } });
+            return done(null, updated);
+          }
           return done(null, existingUser); // Pass the existing user to Passport
         }
 
