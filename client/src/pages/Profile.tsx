@@ -222,7 +222,7 @@ export default function UserProfile() {
   const tabs: { id: TabId; label: string; count?: number }[] = [
     { id: "overview", label: "Overview" },
     { id: "transactions", label: "Transactions", count: transactions.length },
-    { id: "wishlist", label: "Wishlist", count: wishlistIds.length },
+    { id: "wishlist", label: "Wishlist", count: saved.length },
     { id: "settings", label: "Settings" },
   ]
 
@@ -299,7 +299,7 @@ export default function UserProfile() {
                 <div>
                   <p className="flex items-center gap-2.5 text-2xl font-semibold tracking-[-0.03em]">
                     <Heart className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                    {wishlistIds.length} {wishlistIds.length === 1 ? "device" : "devices"} saved
+                    {saved.length} {saved.length === 1 ? "device" : "devices"} saved
                   </p>
                   <p className="mt-1.5 text-sm text-white/60">Devices you have saved for later, in one place.</p>
                 </div>

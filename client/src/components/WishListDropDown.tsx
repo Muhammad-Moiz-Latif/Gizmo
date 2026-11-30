@@ -1,220 +1,91 @@
-import { useSelector } from "react-redux";
-import { RootState } from "../state/store";
-import { NavLink, useParams } from "react-router-dom";
-import { ArrowUpRight, Heart } from "lucide-react";
+import { useSelector } from "react-redux"
+import { Link, useParams } from "react-router-dom"
+import { motion } from "framer-motion"
+import { ArrowUpRight } from "lucide-react"
+import type { RootState } from "../state/store"
+import { optimizeImage } from "@/utils/image"
+import { DeviceImage } from "./landing/DeviceImage"
 
-export const WishListDropDown = () => {
-    const { UserId } = useParams();
+const money = (value: number) =>
+  Number(value).toLocaleString("en-US", { style: "currency", currency: "USD" })
 
-    const wishList = useSelector(
-        (state: RootState) => state.wishList.list
-    );
+interface WishListDropDownProps {
+  /** Called when a link inside is followed, so the navbar can close the panel. */
+  onNavigate?: () => void
+}
 
-    const localWishList = useSelector(
-        (state: RootState) => state.localWishList.list
-    );
+/** The hover panel under the heart: saved devices as photo rows, then a link to the full wishlist. */
+export const WishListDropDown = ({ onNavigate }: WishListDropDownProps) => {
+  const { UserId } = useParams()
+  const base = UserId === undefined ? "/dashboard" : `/dashboard/${UserId}`
+  const wishList = useSelector((state: RootState) => state.wishList.list)
+  const localWishList = useSelector((state: RootState) => state.localWishList.list)
+  const devices = useSelector((state: RootState) => state.device.devices)
 
-    const devices = useSelector(
-        (state: RootState) => state.device.devices
-    );
+  const ids = UserId === undefined ? localWishList : wishList
+  const saved = (Array.isArray(devices) ? devices : []).filter((device) => ids.includes(device.DeviceId))
 
-    const devicesArray = Array.isArray(devices)
-        ? devices
-        : [];
-
-    const wishListDevices =
-        UserId === undefined
-            ? devicesArray.filter((device) =>
-                localWishList.includes(device.DeviceId)
-            )
-            : devicesArray.filter((device) =>
-                wishList.includes(device.DeviceId)
-            );
-
-    return (
-        <div className="absolute right-0 top-full z-[60] w-[340px]">
-            <div
-                className="
-                    overflow-hidden
-                    rounded-2xl
-                    border
-                    border-black/[0.07]
-                    bg-[#f7f7f5]/95
-                    shadow-[0_20px_50px_rgba(0,0,0,0.13)]
-                    backdrop-blur-2xl
-                "
-            >
-                {/* Header */}
-                <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-3">
-                    <div>
-                        <p className="text-[8px] font-bold uppercase tracking-[0.28em] text-black/30">
-                            Saved
-                        </p>
-
-                        <h3 className="mt-0.5 text-sm font-semibold text-black">
-                            Your wishlist
-                        </h3>
-                    </div>
-
-                    <Heart
-                        size={15}
-                        strokeWidth={1.5}
-                        className="text-black/30"
-                    />
-                </div>
-
-                {wishListDevices.length > 0 ? (
-                    <>
-                        <div className="max-h-[330px] overflow-y-auto">
-                            {wishListDevices.map((item: any) => (
-                                <NavLink
-                                    key={item.DeviceId}
-                                    to={`Device/${item.DeviceId}`}
-                                    className="
-                                        group
-                                        flex
-                                        items-center
-                                        gap-3
-                                        border-b
-                                        border-black/[0.05]
-                                        px-4
-                                        py-3
-                                        transition-all
-                                        duration-200
-                                        hover:bg-black/[0.035]
-                                    "
-                                >
-                                    {/* Image */}
-                                    <div
-                                        className="
-                                            h-14
-                                            w-14
-                                            shrink-0
-                                            overflow-hidden
-                                            rounded-xl
-                                            bg-white
-                                        "
-                                    >
-                                        <img loading="lazy" decoding="async"
-                                            src={
-                                                item.Images &&
-                                                    item.Images.length > 1
-                                                    ? item.Images[1]
-                                                    : item.Images &&
-                                                        item.Images.length > 0
-                                                        ? item.Images[0]
-                                                        : "/placeholder.svg"
-                                            }
-                                            alt={item.DeviceName}
-                                            className="
-                                                h-full
-                                                w-full
-                                                object-cover
-                                                transition-transform
-                                                duration-500
-                                                group-hover:scale-105
-                                            "
-                                        />
-                                    </div>
-
-                                    {/* Details */}
-                                    <div className="min-w-0 flex-1">
-                                        <p
-                                            className="
-                                                truncate
-                                                text-xs
-                                                font-semibold
-                                                text-black
-                                            "
-                                        >
-                                            {item.DeviceName}
-                                        </p>
-
-                                        <p className="mt-1 truncate text-[10px] text-black/35">
-                                            {item.Brand} · {item.Model}
-                                        </p>
-
-                                        <p className="mt-1 text-xs font-medium text-black/60">
-                                            ${item.Price}
-                                        </p>
-                                    </div>
-
-                                    <ArrowUpRight
-                                        size={14}
-                                        className="
-                                            shrink-0
-                                            text-black/20
-                                            transition-all
-                                            duration-300
-                                            group-hover:-translate-y-0.5
-                                            group-hover:translate-x-0.5
-                                            group-hover:text-black
-                                        "
-                                    />
-                                </NavLink>
-                            ))}
-                        </div>
-
-                        {/* Footer */}
-                        <NavLink
-                            to={
-                                UserId === undefined
-                                    ? "/dashboard/wishlist"
-                                    : `/dashboard/${UserId}/wishlist`
-                            }
-                            className="
-                                flex
-                                items-center
-                                justify-between
-                                px-4
-                                py-3
-                                text-[9px]
-                                font-bold
-                                uppercase
-                                tracking-[0.18em]
-                                text-black/50
-                                transition-all
-                                duration-300
-                                hover:bg-black
-                                hover:text-white
-                            "
-                        >
-                            View all wishlist
-
-                            <ArrowUpRight size={14} />
-                        </NavLink>
-                    </>
-                ) : (
-                    <div className="px-5 py-10 text-center">
-                        <div
-                            className="
-                                mx-auto
-                                flex
-                                h-10
-                                w-10
-                                items-center
-                                justify-center
-                                rounded-full
-                                bg-black/[0.04]
-                            "
-                        >
-                            <Heart
-                                size={17}
-                                strokeWidth={1.5}
-                                className="text-black/25"
-                            />
-                        </div>
-
-                        <p className="mt-3 text-sm font-medium text-black">
-                            Nothing saved yet
-                        </p>
-
-                        <p className="mt-1 text-[11px] leading-5 text-black/35">
-                            Products you save will appear here.
-                        </p>
-                    </div>
-                )}
-            </div>
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+      className="absolute right-0 top-full z-[60] w-[min(22rem,calc(100vw-1.5rem))] pt-3"
+    >
+      <div className="overflow-hidden rounded-[1.5rem] bg-[var(--paper)] shadow-[0_24px_60px_-12px_rgba(10,10,10,0.28)] ring-1 ring-black/10">
+        <div className="flex items-baseline justify-between gap-4 px-4 pb-2 pt-4">
+          <h3 className="text-lg font-semibold tracking-[-0.025em]">Your wishlist</h3>
+          <p className="text-sm tabular-nums text-black/60">
+            {saved.length} {saved.length === 1 ? "device" : "devices"}
+          </p>
         </div>
-    );
-};
+
+        {saved.length > 0 ? (
+          <>
+            <ul className="max-h-[20rem] overflow-y-auto px-2">
+              {saved.map((item) => (
+                <li key={item.DeviceId}>
+                  <Link
+                    to={`${base}/Device/${item.DeviceId}`}
+                    onClick={onNavigate}
+                    className="group flex items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-150 ease-out-strong [@media(hover:hover)]:hover:bg-black [@media(hover:hover)]:hover:text-white"
+                  >
+                    <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-black/[0.06]">
+                      <DeviceImage
+                        src={optimizeImage(item.Images?.[0], 140, { resize: true })}
+                        alt=""
+                        label={item.DeviceName}
+                        className="h-full w-full object-cover"
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold tracking-[-0.01em]">{item.DeviceName}</span>
+                      <span className="block truncate text-[13px] opacity-60">{item.Brand}</span>
+                      <span className="block text-[15px] font-medium">{money(item.Price)}</span>
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-70" strokeWidth={2} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="p-3">
+              <Link
+                to={`${base}/wishlist`}
+                onClick={onNavigate}
+                className="flex h-11 items-center justify-center gap-2 rounded-full bg-black text-sm font-semibold text-white transition-[transform,background-color,color] duration-150 ease-out-strong active:scale-[0.97] [@media(hover:hover)]:hover:bg-signal [@media(hover:hover)]:hover:text-black"
+              >
+                View wishlist
+                <ArrowUpRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </Link>
+            </div>
+          </>
+        ) : (
+          <div className="px-4 pb-5 pt-1">
+            <p className="text-[15px] text-black/60">Nothing saved yet. Tap the heart on any device to keep it here.</p>
+          </div>
+        )}
+      </div>
+    </motion.div>
+  )
+}
