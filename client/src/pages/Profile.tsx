@@ -63,25 +63,27 @@ function LedgerRow({ label, value, large = false }: { label: string; value: stri
 }
 
 const COLUMNS = "sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.9fr)]"
+const COLUMNS_WIDE = "sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"
 
-function TransactionRows({ items }: { items: Transaction[] }) {
+function TransactionRows({ items, wide = false }: { items: Transaction[]; wide?: boolean }) {
+  const columns = wide ? COLUMNS_WIDE : COLUMNS
   return (
-    <div className="max-w-4xl">
+    <div className={wide ? undefined : "max-w-4xl"}>
       {/* column labels (the rows stack on phones, where they are not needed) */}
       <div
         aria-hidden="true"
-        className={`hidden gap-x-8 border-t border-black/15 pb-3 pt-4 text-sm text-black/60 sm:grid ${COLUMNS}`}
+        className={`hidden gap-x-8 border-t border-black/15 pb-3 pt-4 text-sm text-black/60 sm:grid ${columns}`}
       >
         <span>Transaction</span>
         <span>Date</span>
         <span>Status</span>
-        <span>Amount</span>
+        <span className={wide ? "text-right" : undefined}>Amount</span>
       </div>
       <ul>
         {items.map((t) => (
           <li
             key={t.TransactionId}
-            className={`grid grid-cols-[1fr_auto] items-center gap-x-8 gap-y-1 border-t border-black/15 py-4 last:border-b sm:py-5 ${COLUMNS}`}
+            className={`grid grid-cols-[1fr_auto] items-center gap-x-8 gap-y-1 border-t border-black/15 py-4 last:border-b sm:py-5 ${columns}`}
           >
             <p className="text-[17px] font-semibold tracking-[-0.02em]">
               <span className="text-black/60">#</span>
@@ -95,7 +97,7 @@ function TransactionRows({ items }: { items: Transaction[] }) {
               />
               {{ COMPLETED: "Paid", PENDING: "Pending", FAILED: "Failed" }[t.paymentStatus] ?? t.paymentStatus}
             </p>
-            <p className="text-[17px] font-semibold tracking-[-0.02em] sm:text-left">{money(t.price)}</p>
+            <p className={`text-[17px] font-semibold tracking-[-0.02em] ${wide ? "sm:text-right" : "sm:text-left"}`}>{money(t.price)}</p>
           </li>
         ))}
       </ul>
@@ -109,6 +111,9 @@ export default function UserProfile() {
   const [tab, setTab] = useState<TabId>("overview")
   const [user, setUser] = useState<UserInfo | null>(null)
   const [loading, setLoading] = useState(true)
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "COMPLETED" | "PENDING" | "FAILED">("ALL")
+  const [minAmount, setMinAmount] = useState("")
+  const [maxAmount, setMaxAmount] = useState("")
 
   const devices = useSelector((state: RootState) => state.device.devices)
   const wishlistIds = useSelector((state: RootState) => state.wishList.list)
@@ -139,6 +144,15 @@ export default function UserProfile() {
     () => [...(user?.transactions ?? [])].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
     [user]
   )
+  const filtered = useMemo(() => {
+    const min = minAmount.trim() === "" ? -Infinity : Number(minAmount)
+    const max = maxAmount.trim() === "" ? Infinity : Number(maxAmount)
+    return transactions.filter(
+      (t) => (statusFilter === "ALL" || t.paymentStatus === statusFilter) && t.price >= min && t.price <= max
+    )
+  }, [transactions, statusFilter, minAmount, maxAmount])
+  const filtersOn = statusFilter !== "ALL" || minAmount.trim() !== "" || maxAmount.trim() !== ""
+  const countStatus = (status: string) => transactions.filter((t) => t.paymentStatus === status).length
   const totalSpent = transactions.reduce((sum, t) => sum + t.price, 0)
   const average = transactions.length > 0 ? totalSpent / transactions.length : 0
 
@@ -337,7 +351,80 @@ export default function UserProfile() {
               Transaction history
             </h2>
             {transactions.length > 0 ? (
-              <TransactionRows items={transactions} />
+              <>
+                {/* filters: status and amount */}
+                <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  <ul className="flex flex-wrap gap-2" aria-label="Filter by status">
+                    {([
+                      ["ALL", "All", transactions.length],
+                      ["COMPLETED", "Paid", countStatus("COMPLETED")],
+                      ["PENDING", "Pending", countStatus("PENDING")],
+                      ["FAILED", "Failed", countStatus("FAILED")],
+                    ] as const).map(([value, label, count]) => (
+                      <li key={value}>
+                        <button
+                          type="button"
+                          aria-pressed={statusFilter === value}
+                          onClick={() => setStatusFilter(value)}
+                          className={pill(statusFilter === value)}
+                        >
+                          {label}
+                          <span className="text-xs tabular-nums opacity-60">{count}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-sm text-black/60">Amount</span>
+                    {([["Min", minAmount, setMinAmount], ["Max", maxAmount, setMaxAmount]] as const).map(([label, value, set]) => (
+                      <label key={label} className="relative block">
+                        <span className="sr-only">{label} amount in dollars</span>
+                        <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-black/60">
+                          {label} $
+                        </span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          value={value}
+                          onChange={(event) => set(event.target.value)}
+                          className="h-11 w-36 rounded-full border-0 bg-white pl-[4.25rem] pr-4 text-[15px] ring-1 ring-black/15 transition-shadow duration-150 ease-out-strong focus:outline-none focus:ring-2 focus:ring-signal-ink [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                      </label>
+                    ))}
+                    {filtersOn && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusFilter("ALL")
+                          setMinAmount("")
+                          setMaxAmount("")
+                        }}
+                        className="text-sm font-semibold text-black/60 underline underline-offset-4 transition-colors duration-150 hover:text-black"
+                      >
+                        Clear filters
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {filtered.length > 0 ? (
+                  <>
+                    <TransactionRows items={filtered} wide />
+                    {filtersOn && (
+                      <p className="mt-4 text-sm text-black/60" aria-live="polite">
+                        Showing {filtered.length} of {transactions.length} transactions
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <div className="border-t border-b border-black/15 py-12" aria-live="polite">
+                    <p className="text-xl font-semibold tracking-[-0.03em]">No transactions match.</p>
+                    <p className="mt-1 text-black/60">Try a different status or amount range.</p>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="border-t border-b border-black/15 py-12">
                 <p className="text-xl font-semibold tracking-[-0.03em]">No transactions yet.</p>
